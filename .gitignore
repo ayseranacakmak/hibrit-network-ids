@@ -226,3 +226,4 @@ __marimo__/
 data/*
 !data/.gitkeep
 output/*.joblib
+.DS_Store
