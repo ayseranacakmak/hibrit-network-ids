@@ -12,9 +12,18 @@ def check_missing(df, name) :
     print(f"\n {name}: Eksik Degerler")
     print("Toplam Eksik Deger: ", missing.sum())
     print(missing[missing>0])
+    #normal ve attack sayisi ve orani
+def class_distribution(df, name):
+    counts=df["label"].value_counts()
+    ratios=df["label"].value_counts(normalize=True)#sayi degil oran
+    print(f"\n {name}: Sinif Dagilimi (0=NORMAL, 1=ATTACK)demektir")
+    print(counts)
+    print(ratios)
 if __name__=="__main__":
     train_df, test_df= load_train_test()
     basic_overview(train_df, "Train data")
     basic_overview(test_df, "Test datta")
     check_missing(train_df, "Train data")
     check_missing(test_df, "Test data")
+    class_distribution(train_df, "Train data")#karar ve rapor
+    class_distribution(test_df, "Test data")#sadece rapor
