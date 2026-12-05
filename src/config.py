@@ -1,7 +1,7 @@
 #kulanilacak ortak ayarlarimiz
 from pathlib import Path
 
-#proje klasoru, bunun bir ust klasoru
+#proje klasoru, src nin bir ust klasoru
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 OUTPUT_DIR = PROJECT_ROOT / "output"
