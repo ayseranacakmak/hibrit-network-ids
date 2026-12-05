@@ -1,17 +1,19 @@
 #temel analizler
 from src.data_loader import load_train_test
-def basic_overview(df, name):
     #tablo boyutu,sutun,veri tipi yazdir
+def basic_overview(df, name):
     print(f"\n {name} " )
     print("Boyut: ", df.shape)
     print("\nSutunlar ve Veri Tipleri:")
     print(df.dtypes)#altta baslik yanindan baslamamasi icin
+
     #eksik degerleri sayacak fonks
 def check_missing(df, name) : 
     missing=df.isnull().sum()#boslari sayar
     print(f"\n {name}: Eksik Degerler")
     print("Toplam Eksik Deger: ", missing.sum())
     print(missing[missing>0])
+
     #normal ve attack sayisi ve orani
 def class_distribution(df, name):
     counts=df["label"].value_counts()
@@ -19,6 +21,13 @@ def class_distribution(df, name):
     print(f"\n {name}: Sinif Dagilimi (0=NORMAL, 1=ATTACK)demektir")
     print(counts)
     print(ratios)
+
+    #saldiri turu ve sayisi
+def attack_types(df, name):
+    types=df["attack_cat"].value_counts()
+    print(f"\n {name}: Saldiri Turleri ve Sayilari")
+    print(types)
+
 if __name__=="__main__":
     train_df, test_df= load_train_test()
     basic_overview(train_df, "Train data")
@@ -27,3 +36,5 @@ if __name__=="__main__":
     check_missing(test_df, "Test data")
     class_distribution(train_df, "Train data")#karar ve rapor
     class_distribution(test_df, "Test data")#sadece rapor
+    attack_types(train_df, "Train data")
+    
