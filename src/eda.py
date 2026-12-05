@@ -28,6 +28,16 @@ def attack_types(df, name):
     print(f"\n {name}: Saldiri Turleri ve Sayilari")
     print(types)
 
+    #en sik protokolleri karsilastir
+def protocol_distribution(df, name):
+    normal=df[df["label"]==0]
+    attack=df[df["label"]==1]
+    print(f"\n{name}: En Cok Kullanilan 5 Protokol (oran) ")
+    print("NORMAL Trafik: ")
+    print(normal["proto"].value_counts(normalize=True).head(5))
+    print("\nATTACK trafik:")
+    print(attack["proto"].value_counts(normalize=True).head(5))
+    
 if __name__=="__main__":
     train_df, test_df= load_train_test()
     basic_overview(train_df, "Train data")
@@ -37,4 +47,5 @@ if __name__=="__main__":
     class_distribution(train_df, "Train data")#karar ve rapor
     class_distribution(test_df, "Test data")#sadece rapor
     attack_types(train_df, "Train data")
-    
+    protocol_distribution(train_df, "Train data")
+ 
