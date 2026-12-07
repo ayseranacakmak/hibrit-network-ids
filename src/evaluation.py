@@ -48,3 +48,28 @@ def save_json(data, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
+
+
+def plot_confusion_matrix(metrics, title, path):
+    """Confusion matrix'i PNG resmi olarak kaydeder (rapor icin)."""
+    import matplotlib
+    matplotlib.use("Agg")  # ekran acmadan dosyaya ciz
+    import matplotlib.pyplot as plt
+
+    cm = metrics["confusion_matrix"]
+    matrix = [[cm["tn"], cm["fp"]], [cm["fn"], cm["tp"]]]
+    fig, ax = plt.subplots(figsize=(4, 4))
+    ax.imshow(matrix, cmap="Blues")
+    labels = [LABEL_NAMES[0], LABEL_NAMES[1]]
+    ax.set_xticks([0, 1], labels=labels)
+    ax.set_yticks([0, 1], labels=labels)
+    ax.set_xlabel("Tahmin")
+    ax.set_ylabel("Gercek")
+    ax.set_title(title)
+    for i in range(2):
+        for j in range(2):
+            ax.text(j, i, str(matrix[i][j]), ha="center", va="center")
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path)
+    plt.close(fig)        
