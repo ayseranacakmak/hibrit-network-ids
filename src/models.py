@@ -23,8 +23,9 @@ def get_models():
     return {
         "Logistic Regression": build_pipeline(
             LogisticRegression(max_iter=1000, random_state=RANDOM_STATE), scale=True),
+        # max_depth=15: validation deneyine gore secildi (val F1 0.9577, fark 0.0037)
         "Decision Tree": build_pipeline(
-            DecisionTreeClassifier(max_depth=10, random_state=RANDOM_STATE), scale=False),
+            DecisionTreeClassifier(max_depth=15, random_state=RANDOM_STATE), scale=False),
         "Random Forest": build_pipeline(
             RandomForestClassifier(n_estimators=100, max_depth=15,
                                    random_state=RANDOM_STATE, n_jobs=-1), scale=False),
