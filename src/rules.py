@@ -1,80 +1,46 @@
 # kural tabanli tespitimiz
-from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    confusion_matrix,
-)
 from src.config import NORMAL, ATTACK
 from src.data_loader import get_train_val_test
+from src.metrics import compute_metrics
+
+# esikler (train EDA'sina bakarak sectik)
+ATTACK_TTLS = (254, 62)
 
 
-# tek baglanti icin karar, kural adi ve sebebini dondurur
-def explain_rule(row):
-    # kural 1: cevap donmemis ve sttl saldiri degerlerinde (254 veya 62)
-    if row["dbytes"] == 0 and row["sttl"] in (254, 62):
-        return (
-            ATTACK,
-            "RULE_1",
-            "Cevap donmedi (dbytes=0) ve sttl saldiri profilinde (254 veya 62)",
-        )
+# karar, kural adi ve sebep dondurur
+# karar, kural adi ve sebep dondurur
+def explain_rule(record):
+    # R1: cevap donmemis ve sttl saldirilarda gordugumuz degerlerden biri
+    if record["dbytes"] == 0 and record["sttl"] in ATTACK_TTLS:
+        return ATTACK, "R1", "cevap donmedi (dbytes=0) ve sttl 254 ya da 62"
 
-    # kural 2: cok kisa suren, az paketli ve cevapsiz baglanti
-    if row["dbytes"] == 0 and row["spkts"] <= 2 and row["dur"] < 0.01:
-        return (
-            ATTACK,
-            "RULE_2",
-            "Cok kisa sureli (dur<0.01), az paketli (spkts<=2) ve cevapsiz (dbytes=0)",
-        )
+    # R2 (dur<0.01, spkts<=2, dbytes=0) denendi; validation'da yanlis alarmi
+    # neredeyse 2 katina cikardigi icin cikarildi
+    return NORMAL, "-", "hicbir kural tetiklenmedi"
 
-    return NORMAL, "NONE", "Saldiri kurali tetiklenmedi"
+# odevdeki imza: (karar, sebep)
+def predict_rule(record):
+    karar, kural, sebep = explain_rule(record)
+    return karar, f"{kural}: {sebep}"
 
 
-# tek baglanti icin sadece NORMAL veya ATTACK dondurur
-def predict_rule(row):
-    decision, _, _ = explain_rule(row)
-    return decision
-
-
-# tablodaki tum satirlar icin 0/1 tahmin uretir
+# tablodaki her satir icin 0/1 tahmin
 def predict_batch(X):
-    preds = X.apply(predict_rule, axis=1)
-    return (preds == ATTACK).astype(int)
-
-
-# validation veya test verisinde kural metriklerini hesaplar
-def evaluate_rules(X, y, name="Validation"):
-    y_pred = predict_batch(X)
-
-    acc = accuracy_score(y, y_pred)
-    prec = precision_score(y, y_pred)
-    rec = recall_score(y, y_pred)
-    f1 = f1_score(y, y_pred)
-    cm = confusion_matrix(y, y_pred)
-
-    tn, fp, fn, tp = cm.ravel()
-    fpr = fp / (fp + tn)
-
-    print(f"\n {name}: Rule-Based Sonuclari")
-    print(f"Accuracy  : {acc:.4f}")
-    print(f"Precision : {prec:.4f}")
-    print(f"Recall    : {rec:.4f}")
-    print(f"F1-Score  : {f1:.4f}")
-    print(f"FPR       : {fpr:.4f}")
-    print("Confusion Matrix ([[TN, FP], [FN, TP]]):")
-    print(cm)
-
-    return {
-        "accuracy": round(acc, 4),
-        "precision": round(prec, 4),
-        "recall": round(rec, 4),
-        "f1": round(f1, 4),
-        "fpr": round(fpr, 4),
-        "confusion_matrix": cm.tolist(),
-    }
+    tahminler = []
+    for _, record in X.iterrows():
+        karar, _, _ = explain_rule(record)
+        if karar == ATTACK:
+            tahminler.append(1)
+        else:
+            tahminler.append(0)
+    return tahminler
 
 
 if __name__ == "__main__":
     _, X_val, _, _, y_val, _ = get_train_val_test()
-    evaluate_rules(X_val, y_val, "Validation Set")
+    rule_preds = predict_batch(X_val)
+    compute_metrics(y_val, rule_preds, "Validation: Kural Tabanli (R1)")
+
+    # cikardigimiz R2'nin olcumu (rapor icin)
+    r2 = ((X_val["dbytes"] == 0) & (X_val["spkts"] <= 2) & (X_val["dur"] < 0.01)).astype(int)
+    compute_metrics(y_val, r2, "Validation: denenen R2")
