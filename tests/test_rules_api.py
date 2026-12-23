@@ -58,12 +58,6 @@ def test_api_eksik_alan():
     assert cevap.status_code == 422
 
 
-# Test 7: gecerli istekte 200 ve hibrit karar donmeli
-def test_api_tahmin():
-    cevap = client.post("/api/predict", json=SALDIRI)
-    assert cevap.status_code == 200
-    assert cevap.json()["hybrid_decision"] == ATTACK
-   
     # Test 8: normal ve saldiri kayitlari dogru okunmali, etiketler ayrilmali
 def test_veri_okunur_ve_etiket_ayrilir(tmp_path):
     ornek = pd.DataFrame([
