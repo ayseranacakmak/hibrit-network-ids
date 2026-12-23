@@ -4,6 +4,9 @@ from src.api import app
 from src.config import ATTACK, NORMAL
 from src.hybrid import combine_and, combine_or, predict_hybrid
 from src.rules import predict_rule
+import pandas as pd
+from src.data_loader import load_csv, split_features_target
+from src.config import FEATURES
 
 client = TestClient(app)
 
@@ -55,8 +58,34 @@ def test_api_eksik_alan():
     assert cevap.status_code == 422
 
 
-# Test 7: gecerli istekte 200 ve hibrit karar donmeli
+    # Test 8: normal ve saldiri kayitlari dogru okunmali, etiketler ayrilmali
+def test_veri_okunur_ve_etiket_ayrilir(tmp_path):
+    ornek = pd.DataFrame([
+        {"id": 1, "dur": 0.04, "sbytes": 1470, "dbytes": 1112, "spkts": 12, "dpkts": 10, "sttl": 31, "attack_cat": "Normal", "label": 0},
+        {"id": 2, "dur": 0.00001, "sbytes": 200, "dbytes": 0, "spkts": 2, "dpkts": 0, "sttl": 254, "attack_cat": "Generic", "label": 1},
+    ])
+    dosya = tmp_path / "ornek.csv"
+    ornek.to_csv(dosya, index=False)
+
+    df = load_csv(dosya)
+    X, y = split_features_target(df)
+
+    assert list(y) == [0, 1]
+    assert list(X.columns) == FEATURES
+    assert "label" not in X.columns
+
+    # Test 9: yanlis veri tipi gelince API 422 donmeli
+def test_api_yanlis_veri_tipi():
+    yanlis = SALDIRI.copy()
+    yanlis["sbytes"] = "abc"
+    cevap = client.post("/api/predict", json=yanlis)
+    assert cevap.status_code == 422
+
+    # Test 7: gecerli istekte 200 ve kural, ML, hibrit sonuclari birlikte donmeli
 def test_api_tahmin():
     cevap = client.post("/api/predict", json=SALDIRI)
     assert cevap.status_code == 200
-    assert cevap.json()["hybrid_decision"] == ATTACK
+    sonuc = cevap.json()
+    assert sonuc["rule_prediction"] == ATTACK
+    assert sonuc["ml_prediction"] in (ATTACK, NORMAL)
+    assert sonuc["hybrid_decision"] == ATTACK
