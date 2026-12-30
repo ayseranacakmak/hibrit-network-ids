@@ -65,10 +65,16 @@ def test_three_models_train_and_predict(fake_data):
 
 def test_compute_metrics_known_values():
     y_true = [0, 0, 1, 1]
-    y_pred = ["NORMAL", "ATTACK", "ATTACK", "NORMAL"]   
+    y_pred = ["NORMAL", "ATTACK", "ATTACK", "NORMAL"]
+
     m = compute_metrics(y_true, y_pred)
+
     assert m["confusion_matrix"] == {"tn": 1, "fp": 1, "fn": 1, "tp": 1}
-    assert m["accuracy"] == 0.5 and m["fpr"] == 0.5
+    assert m["accuracy"] == 0.5
+    assert m["precision"] == 0.5
+    assert m["recall"] == 0.5
+    assert m["f1"] == 0.5
+    assert m["fpr"] == 0.5
 
 
 
@@ -103,19 +109,23 @@ def test_saved_model_reloads_and_predicts(fake_data, tmp_path, monkeypatch):
 
 def test_invalid_record_raises_value_error():
     with pytest.raises(ValueError):
-        validate_record({"dur": 0.1})                          
-    with pytest.raises(ValueError):
-        validate_record({f: "abc" for f in FEATURES})         
-    with pytest.raises(ValueError):
-        validate_record({f: -1 for f in FEATURES})             
-        # Test 8: Aynı özellik iki kez kullanılmamalı.
-def test_duplicate_features():
+        validate_record({"dur": 0.1})
 
+    with pytest.raises(ValueError):
+        validate_record({f: "abc" for f in FEATURES})
+
+    with pytest.raises(ValueError):
+        validate_record({f: -1 for f in FEATURES})
+
+
+# Test 8: Aynı özellik iki kez kullanılmamalı.
+def test_duplicate_features():
     with pytest.raises(ValueError):
         check_no_leakage(["dur", "sttl", "sttl"])
-        # Test 9: STTL değeri 255'ten büyük olmamalı.
-def test_invalid_sttl():
 
+
+# Test 9: STTL değeri 255'ten büyük olmamalı.
+def test_invalid_sttl():
     record = {
         "dur": 0.1,
         "sbytes": 200,
@@ -127,3 +137,15 @@ def test_invalid_sttl():
 
     with pytest.raises(ValueError):
         validate_record(record)
+
+
+# Test 10: Geçersiz sınıf etiketleri kabul edilmemeli.
+def test_invalid_class_label():
+    with pytest.raises(ValueError):
+        compute_metrics([0, 1], [0, 2])
+
+    with pytest.raises(ValueError):
+        compute_metrics([0, 1], ["NORMAL", "UNKNOWN"])
+
+    with pytest.raises(ValueError):
+        compute_metrics([0, 1], [0, 0.5]) 
