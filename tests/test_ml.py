@@ -108,3 +108,8 @@ def test_invalid_record_raises_value_error():
         validate_record({f: "abc" for f in FEATURES})         
     with pytest.raises(ValueError):
         validate_record({f: -1 for f in FEATURES})             
+        # Test 8: Aynı özellik iki kez kullanılmamalı.
+def test_duplicate_features():
+
+    with pytest.raises(ValueError):
+        check_no_leakage(["dur", "sttl", "sttl"])
