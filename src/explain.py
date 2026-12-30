@@ -1,4 +1,4 @@
-"""Aciklanabilirlik (XAI), FP/FN incelemesi ve overfitting kontrolu - Hatice."""
+"""Aciklanabilirlik (XAI), FP/FN incelemesi ve overfitting kontrolu """
 import numpy as np
 from sklearn.tree import DecisionTreeClassifier
 
