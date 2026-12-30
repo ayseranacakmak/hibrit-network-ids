@@ -1,0 +1,4 @@
+﻿Model,Validation F1,Test F1
+Logistic Regression,0.8931,0.7935
+Decision Tree,0.9577,0.8975
+Random Forest,0.96,0.8762

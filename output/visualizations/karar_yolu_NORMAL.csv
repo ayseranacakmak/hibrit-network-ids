@@ -1,0 +1,16 @@
+﻿Adim,Karar kosulu
+1,sttl = 254 > 61
+2,sbytes = 496 > 201
+3,dbytes = 0 <= 1463
+4,spkts = 2 <= 7
+5,sttl = 254 > 253
+6,spkts = 2 <= 5
+7,sbytes = 496 <= 825
+8,spkts = 2 <= 3
+9,dur = 1.1e-05 > 2.5e-06
+10,dur = 1.1e-05 > 3.5e-06
+11,sbytes = 496 <= 652
+12,sbytes = 496 <= 639
+13,dur = 1.1e-05 <= 3.25e-05
+14,dur = 1.1e-05 <= 1.15e-05
+15,dur = 1.1e-05 > 7.5e-06

@@ -1,0 +1,4 @@
+﻿Model,accuracy,precision,recall,f1,fpr,TN,FP,FN,TP
+Logistic Regression,0.8563,0.9047,0.8818,0.8931,0.198,8982,2218,2822,21047
+Decision Tree,0.942,0.9516,0.9638,0.9577,0.1046,10029,1171,863,23006
+Random Forest,0.9442,0.9375,0.9836,0.96,0.1396,9636,1564,392,23477

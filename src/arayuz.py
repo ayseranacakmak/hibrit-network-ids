@@ -19,55 +19,48 @@ st.title("Hibrit Network IDS")
 st.write("Kural tabanlı ve makine öğrenmesi tabanlı saldırı tespit sistemi")
 
 
-# Grafik dosyasını ekranda gösteriyorum.
+# Grafikleri göstermek için
 def show_graph(name):
-
     path = GRAPH_DIR / f"{name}.png"
 
     if path.exists():
         st.image(str(path))
     else:
-        st.warning(f"Grafik bulunamadı: {name}")
+        st.warning("Grafik bulunamadı.")
 
 
-# CSV dosyasını tablo olarak gösteriyorum.
+# CSV tablolarını göstermek için
 def show_table(name):
-
     path = GRAPH_DIR / f"{name}.csv"
 
     if path.exists():
         df = pd.read_csv(path)
         st.dataframe(df)
     else:
-        st.warning(f"Tablo bulunamadı: {name}")
+        st.warning("Tablo bulunamadı.")
 
 
-# Sol taraftaki menü
+# Menü
 page = st.sidebar.radio(
     "Menü",
     [
         "Saldırı Tespiti",
-        "Veri Seti",
-        "Model Karşılaştırması",
-        "Model Deneyleri",
-        "Kural ve Hibrit Sistem",
-        "XAI ve Hata Analizi",
-        "Tüm Grafikler ve Tablolar"
+        "Veri Seti ve Ön İşleme",
+        "Model Performansları",
+        "Model Deneyleri ve XAI",
+        "Kural ve Hibrit Sistem"
     ]
 )
 
 
-# 1. SALDIRI TESPITI
+# 1. Saldırı tespiti
 if page == "Saldırı Tespiti":
 
     st.header("Ağ Bağlantısı Analizi")
 
-    st.write("Ağ bağlantısına ait altı özelliği giriniz.")
-
     col1, col2 = st.columns(2)
 
     with col1:
-
         dur = st.number_input(
             "dur - Bağlantı süresi",
             min_value=0.0,
@@ -88,7 +81,6 @@ if page == "Saldırı Tespiti":
         )
 
     with col2:
-
         spkts = st.number_input(
             "spkts - Gönderilen paket",
             min_value=0,
@@ -120,7 +112,6 @@ if page == "Saldırı Tespiti":
         }
 
         try:
-
             cevap = requests.post(
                 API_URL + "/api/predict",
                 json=baglanti,
@@ -128,7 +119,6 @@ if page == "Saldırı Tespiti":
             )
 
             cevap.raise_for_status()
-
             sonuc = cevap.json()
 
             st.subheader("Tahmin Sonucu")
@@ -144,78 +134,60 @@ if page == "Saldırı Tespiti":
             olasilik = sonuc["ml_probability"] * 100
 
             st.write(f"ML saldırı olasılığı: %{olasilik:.2f}")
-
             st.write("Kararın nedeni:", sonuc["reason"])
 
         except requests.exceptions.RequestException:
-
-            st.error(
-                "API'ye bağlanılamadı veya istek başarısız oldu. "
-                "API terminalini kontrol ediniz."
-            )
+            st.error("API bağlantısını kontrol ediniz.")
 
 
-# 2. VERI SETI
-elif page == "Veri Seti":
+# 2. Veri seti ve ön işleme
+elif page == "Veri Seti ve Ön İşleme":
 
     st.header("UNSW-NB15 Veri Seti")
 
-    st.write(
-        "Veri seti normal ağ bağlantıları ve saldırı "
-        "kayıtlarından oluşmaktadır."
-    )
+    st.write("Toplam kayıt sayısı: 257.673")
 
-    st.subheader("Veri Dağılımı")
-
-    show_table("veri_seti_dagilimi")
     show_graph("veri_seti_dagilim_grafigi")
-    show_graph("veri_seti_oranlari")
 
     st.subheader("Kullanılan Özellikler")
 
     features = pd.DataFrame({
         "Özellik": [
-            "dur", "sbytes", "dbytes",
-            "spkts", "dpkts", "sttl"
+            "dur",
+            "sbytes",
+            "dbytes",
+            "spkts",
+            "dpkts",
+            "sttl"
         ],
         "Açıklama": [
             "Bağlantı süresi",
-            "Kaynak tarafından gönderilen bayt",
-            "Hedef tarafından gönderilen bayt",
-            "Kaynak paket sayısı",
-            "Hedef paket sayısı",
+            "Gönderilen bayt miktarı",
+            "Alınan bayt miktarı",
+            "Gönderilen paket sayısı",
+            "Alınan paket sayısı",
             "Kaynak TTL değeri"
         ]
     })
 
     st.dataframe(features)
 
-    st.subheader("Eksik Değer Kontrolü")
-
-    show_table("eksik_deger_tablosu")
-
-    st.subheader("Normal ve Saldırı Kayıtlarının Medyanları")
-
-    show_table("feature_medyanlari")
-
     st.subheader("Veri Ön İşleme")
 
     st.write("- Veri sızıntısı kontrolü")
     st.write("- SimpleImputer ile eksik değer yönetimi")
     st.write("- Logistic Regression için StandardScaler")
-    st.write("- ColumnTransformer ve Pipeline kullanımı")
+    st.write("- ColumnTransformer ve Pipeline")
+
+    with st.expander("Eksik değer ve medyan tabloları"):
+        show_table("eksik_deger_tablosu")
+        show_table("feature_medyanlari")
 
 
-# 3. MODEL KARSILASTIRMASI
-elif page == "Model Karşılaştırması":
+# 3. Model performansları
+elif page == "Model Performansları":
 
-    st.header("Model Performansları")
-
-    st.write("Kullanılan ML algoritmaları:")
-
-    st.write("- Logistic Regression")
-    st.write("- Decision Tree")
-    st.write("- Random Forest")
+    st.header("Model Karşılaştırması")
 
     section = st.radio(
         "Veri kümesi",
@@ -224,22 +196,9 @@ elif page == "Model Karşılaştırması":
 
     prefix = section.lower()
 
-    st.subheader(f"{section} Sonuçları")
-
     show_table(f"{prefix}_metrikleri")
 
     show_graph(f"{prefix}_performans_karsilastirma")
-
-    metric = st.selectbox(
-        "İncelenecek performans metriği",
-        ["accuracy", "precision", "recall", "f1", "fpr"]
-    )
-
-    show_graph(f"{prefix}_{metric}")
-
-    st.subheader("Yanlış Alarm ve Kaçırılan Saldırılar")
-
-    show_graph(f"{prefix}_fp_fn")
 
     st.subheader("Confusion Matrix")
 
@@ -252,63 +211,109 @@ elif page == "Model Karşılaştırması":
         names = [path.name for path in matrices]
 
         selected = st.selectbox(
-            "Confusion Matrix seçiniz",
+            "Model seçiniz",
             names
         )
 
         st.image(str(GRAPH_DIR / selected))
 
-    st.subheader("Validation ve Test F1 Karşılaştırması")
-
-    show_graph("validation_test_f1")
+    else:
+        st.warning("Confusion Matrix bulunamadı.")
 
     st.write(
         "Random Forest, validation kümesinde en yüksek "
         "F1 skorunu elde ettiği için seçilmiştir."
     )
 
+    with st.expander("Performans metriklerinin formülleri"):
 
-# 4. MODEL DENEYLERI
-elif page == "Model Deneyleri":
+        st.latex(r"Accuracy=\frac{TP+TN}{TP+TN+FP+FN}")
+
+        st.latex(r"Precision=\frac{TP}{TP+FP}")
+
+        st.latex(r"Recall=\frac{TP}{TP+FN}")
+
+        st.latex(r"F1=\frac{2TP}{2TP+FP+FN}")
+
+        st.latex(r"FPR=\frac{FP}{FP+TN}")
+
+        show_table("metrik_formulleri")
+
+
+# 4. Model deneyleri ve XAI
+elif page == "Model Deneyleri ve XAI":
 
     st.header("Model Deneyleri")
 
-    st.subheader("Overfitting Kontrolü")
-
-    st.write(
-        "Eğitim ve validation F1 değerleri karşılaştırılarak "
-        "modelin eğitim verisini ezberleme durumu incelenmiştir."
+    experiment = st.selectbox(
+        "İncelenecek deney",
+        [
+            "Overfitting",
+            "Maksimum Derinlik",
+            "Feature Importance",
+            "Karar Yolu ve Özellik Katkıları",
+            "FP ve FN Analizi"
+        ]
     )
 
-    st.latex(r"Fark = F1_{train} - F1_{validation}")
+    if experiment == "Overfitting":
 
-    show_table("overfitting_tablosu")
+        st.write(
+            "Train ve validation F1 değerleri "
+            "karşılaştırılmıştır."
+        )
 
-    show_graph("overfitting_karsilastirma")
+        st.latex(r"Fark=F1_{train}-F1_{validation}")
 
-    show_graph("overfitting_farki")
+        show_table("overfitting_tablosu")
 
-    st.subheader("Decision Tree Derinlik Deneyi")
+        show_graph("overfitting_karsilastirma")
 
-    st.write(
-        "Karar ağacı sekiz farklı maksimum derinlik "
-        "değeriyle eğitilmiştir."
-    )
+    elif experiment == "Maksimum Derinlik":
 
-    show_table("derinlik_deneyi_tablosu")
+        st.write(
+            "Decision Tree sekiz farklı derinlikte "
+            "eğitilmiştir."
+        )
 
-    show_graph("derinlik_deneyi")
+        show_graph("derinlik_deneyi")
 
-    show_graph("derinlik_farki")
+        with st.expander("Derinlik deneyi sonuçları"):
+            show_table("derinlik_deneyi_tablosu")
 
-    st.subheader("Random Forest Feature Importance")
+    elif experiment == "Feature Importance":
 
-    show_table("feature_importance_tablosu")
+        st.write("Random Forest özellik önem değerleri.")
 
-    show_graph("feature_importance")
+        show_graph("feature_importance")
+
+    elif experiment == "Karar Yolu ve Özellik Katkıları":
+
+        label = st.radio(
+            "Kayıt türü",
+            ["NORMAL", "ATTACK"]
+        )
+
+        st.subheader("Decision Tree Karar Yolu")
+
+        show_table(f"karar_yolu_{label}")
+
+        st.subheader("Logistic Regression Katkıları")
+
+        show_graph(f"logistic_katki_grafigi_{label}")
+
+    elif experiment == "FP ve FN Analizi":
+
+        st.write("FP: Yanlış saldırı alarmı")
+        st.write("FN: Kaçırılan saldırı")
+
+        show_graph("test_fp_fn")
+
+        with st.expander("Yanlış tahmin edilen kayıtlar"):
+            show_table("fp_fn_ornekleri")
 
 
-# 5. KURAL VE HIBRIT SISTEM
+# 5. Kural ve hibrit sistem
 elif page == "Kural ve Hibrit Sistem":
 
     st.header("Kural Tabanlı Sistem")
@@ -321,9 +326,9 @@ elif page == "Kural ve Hibrit Sistem":
     )
 
     st.write(
-        "Hedef tarafından cevap dönmemesi ve kaynak TTL "
-        "değerinin belirlenen değerlerden biri olması "
-        "durumunda bağlantı ATTACK olarak işaretlenir."
+        "Cevap dönmeyen ve kaynak TTL değeri "
+        "254 veya 62 olan bağlantılar saldırı "
+        "olarak değerlendirilir."
     )
 
     st.subheader("Denenen R2 Kuralı")
@@ -335,7 +340,10 @@ elif page == "Kural ve Hibrit Sistem":
 
     show_table("kural_deneyi_metrikleri")
 
-    show_graph("kural_deneyi_performans_karsilastirma")
+    st.write(
+        "R1 daha yüksek F1 ve daha düşük FPR "
+        "elde ettiği için kullanılmıştır."
+    )
 
     st.header("Hibrit Sistemin Çalışma Mantığı")
 
@@ -359,136 +367,31 @@ elif page == "Kural ve Hibrit Sistem":
 
     st.subheader("Hybrid OR")
 
-    st.write(
-        "Kural tabanlı sistem veya ML saldırı kararı "
-        "verirse sonuç ATTACK olur."
-    )
+    st.latex(r"Hybrid_{OR}=Kural \lor ML")
 
-    st.latex(r"Hybrid_{OR} = Kural \lor ML")
+    st.write(
+        "Sistemlerden en az biri ATTACK derse "
+        "hibrit sonuç ATTACK olur."
+    )
 
     st.subheader("Hybrid AND")
 
+    st.latex(r"Hybrid_{AND}=Kural \land ML")
+
     st.write(
-        "Her iki sistem de saldırı kararı verirse "
-        "sonuç ATTACK olur."
+        "Her iki sistem ATTACK derse "
+        "hibrit sonuç ATTACK olur."
     )
-
-    st.latex(r"Hybrid_{AND} = Kural \land ML")
-
-    st.subheader("Hibrit Karar Tablosu")
 
     show_table("hibrit_mantik_tablosu")
 
-    st.subheader("Validation Karşılaştırması")
+    st.subheader("Hibrit Validation Sonuçları")
 
     show_table("hibrit_validation_metrikleri")
 
-    show_graph("hibrit_validation_performans_karsilastirma")
-
-    show_graph("hibrit_validation_recall")
-
-    show_graph("hibrit_validation_fpr")
-
     st.write(
-        "OR yöntemi saldırı kaçırma sayısını azaltmayı, "
-        "AND yöntemi ise yanlış alarmları azaltmayı amaçlar."
+        "OR yöntemi daha fazla saldırı yakalarken "
+        "AND yöntemi yanlış alarmları azaltır."
     )
 
-    st.info(
-        "Projemizin canlı saldırı tespit sisteminde "
-        "OR mantığı kullanılmaktadır."
-    )
-
-
-# 6. XAI VE HATA ANALIZI
-elif page == "XAI ve Hata Analizi":
-
-    st.header("Açıklanabilir Yapay Zekâ")
-
-    label = st.radio(
-        "İncelenecek kayıt",
-        ["NORMAL", "ATTACK"]
-    )
-
-    st.subheader("Decision Tree Karar Yolu")
-
-    show_table(f"karar_yolu_{label}")
-
-    st.subheader("Logistic Regression Özellik Katkıları")
-
-    show_table(f"logistic_katki_{label}")
-
-    show_graph(f"logistic_katki_grafigi_{label}")
-
-    st.subheader("False Positive ve False Negative")
-
-    st.write("FP: Normal bağlantının saldırı olarak tahmin edilmesi.")
-    st.write("FN: Saldırının normal olarak tahmin edilmesi.")
-
-    show_table("fp_fn_ornekleri")
-
-    show_graph("test_fp_fn")
-
-    st.header("Performans Metriklerinin Hesaplanması")
-
-    st.latex(r"Accuracy = \frac{TP+TN}{TP+TN+FP+FN}")
-
-    st.latex(r"Precision = \frac{TP}{TP+FP}")
-
-    st.latex(r"Recall = \frac{TP}{TP+FN}")
-
-    st.latex(
-        r"F1 = 2 \times "
-        r"\frac{Precision \times Recall}{Precision+Recall}"
-    )
-
-    st.latex(r"FPR = \frac{FP}{FP+TN}")
-
-    st.subheader("Gerçek Test Verileriyle Hesaplama")
-
-    show_table("metrik_formulleri")
-
-
-# 7. TUM GRAFIKLER VE TABLOLAR
-elif page == "Tüm Grafikler ve Tablolar":
-
-    st.header("Proje Çıktıları")
-
-    graphs = sorted(GRAPH_DIR.glob("*.png"))
-    tables = sorted(GRAPH_DIR.glob("*.csv"))
-
-    st.write("PNG dosya sayısı:", len(graphs))
-    st.write("CSV dosya sayısı:", len(tables))
-
-    file_type = st.radio(
-        "Dosya türü",
-        ["Grafikler", "Tablolar"]
-    )
-
-    if file_type == "Grafikler":
-
-        if graphs:
-
-            names = [path.name for path in graphs]
-
-            selected = st.selectbox("Grafik seçiniz", names)
-
-            st.image(str(GRAPH_DIR / selected))
-
-        else:
-            st.warning("Grafik bulunamadı.")
-
-    else:
-
-        if tables:
-
-            names = [path.name for path in tables]
-
-            selected = st.selectbox("Tablo seçiniz", names)
-
-            df = pd.read_csv(GRAPH_DIR / selected)
-
-            st.dataframe(df)
-
-        else:
-            st.warning("Tablo bulunamadı.")
+    st.info("Canlı tahmin sistemimizde OR mantığı kullanılmaktadır.")
