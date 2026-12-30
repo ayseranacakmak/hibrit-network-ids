@@ -113,3 +113,17 @@ def test_duplicate_features():
 
     with pytest.raises(ValueError):
         check_no_leakage(["dur", "sttl", "sttl"])
+        # Test 9: STTL değeri 255'ten büyük olmamalı.
+def test_invalid_sttl():
+
+    record = {
+        "dur": 0.1,
+        "sbytes": 200,
+        "dbytes": 100,
+        "spkts": 2,
+        "dpkts": 1,
+        "sttl": 256
+    }
+
+    with pytest.raises(ValueError):
+        validate_record(record)
