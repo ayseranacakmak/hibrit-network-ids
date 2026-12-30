@@ -1,5 +1,4 @@
-"""Veri on isleme (preprocessing) - Hatice.
-
+"""Veri on isleme (preprocessing)
 Secilen feature'lari ML modellerinin kullanabilecegi ortak formata getirir.
 """
 from sklearn.compose import ColumnTransformer
@@ -9,9 +8,6 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.config import FEATURES, LEAKAGE_COLUMNS
 
-# Simdilik kategorik feature yok (6 feature'in hepsi sayisal).
-# Yedek plan: modeller zayif kalirsa buraya ["proto"] eklenir
-# (o zaman config.py'deki FEATURES listesine de "proto" eklenmeli).
 CATEGORICAL_FEATURES = []
 NUMERIC_FEATURES = [f for f in FEATURES if f not in CATEGORICAL_FEATURES]
 
@@ -45,7 +41,6 @@ def build_preprocessor(scale=True,
         ])
         transformers.append(("cat", categorical_pipeline, list(categorical_features)))
 
-    # remainder="drop": listede olmayan her sutun (label, attack_cat, id ...) atilir
     return ColumnTransformer(transformers=transformers, remainder="drop")
 
 

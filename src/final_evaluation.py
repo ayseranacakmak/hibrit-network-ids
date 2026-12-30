@@ -1,4 +1,4 @@
-"""Final degerlendirme - Hatice. TEST verisi SADECE burada ve TEK SEFER kullanilir.
+"""Final degerlendirme.
 
 Calistirma: python -m src.final_evaluation
 """
@@ -16,7 +16,7 @@ from src.explain import (describe_record, explain_logistic_decision,
 from src.models import ALL_MODELS_PATH, METRICS_PATH, VALIDATION_RESULTS_PATH
 from src.preprocessing import CATEGORICAL_FEATURES, NUMERIC_FEATURES
 
-# Rana'nin test seti icin urettigi kural ve hibrit tahminleri
+
 RULE_HYBRID_CSV = OUTPUT_DIR / "rule_hybrid_test_predictions.csv"
 
 
@@ -32,7 +32,7 @@ def main():
 
     results = {}
 
-    # --- Rule-Based (Rana'dan gelen tahminler) ---
+    
     rule_hybrid = None
     if RULE_HYBRID_CSV.exists():
         rule_hybrid = pd.read_csv(RULE_HYBRID_CSV, encoding="utf-8")
@@ -42,11 +42,11 @@ def main():
     else:
         print(f"UYARI: {RULE_HYBRID_CSV.name} yok; Rule-Based ve Hibrit atlandi.\n")
 
-    # --- 3 ML modeli (ayni test verisi) ---
+   
     for name, model in models.items():
         results[name] = compute_metrics(y_test, model.predict(X_test[FEATURES]))
 
-    # --- Hibrit (OR ana sistem, AND karsilastirma icin) ---
+    
     if rule_hybrid is not None:
         results["Hybrid (OR)"] = compute_metrics(y_test, rule_hybrid["hybrid_or"])
         if "hybrid_and" in rule_hybrid.columns:
@@ -59,7 +59,7 @@ def main():
         file_name = name.lower().replace(" ", "_").replace("(", "").replace(")", "")
         plot_confusion_matrix(m, name, OUTPUT_DIR / f"cm_{file_name}.png")
 
-    # --- FP / FN ornekleri (her model icin 1'er tane) ---
+    
     error_examples = {}
     for name, model in models.items():
         errors = find_errors(model, X_test, y_test, max_examples=1)
@@ -68,7 +68,7 @@ def main():
                     "true_label": LABEL_NAMES[int(y_test[i])]} for i in idx]
             for kind, idx in errors.items()}
 
-    # --- Tekil aciklama: 1 NORMAL + 1 ATTACK ornegi ---
+    
     single = {}
     for label_value in (0, 1):
         pos = int(y_test[y_test == label_value].index[0])

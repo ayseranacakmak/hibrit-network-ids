@@ -1,4 +1,4 @@
-"""Basari olcumleri (metrikler) - Hatice. ATTACK = 1 = pozitif sinif."""
+"""Basari olcumleri (metrikler) """
 import json
 
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
@@ -53,7 +53,7 @@ def save_json(data, path):
 def plot_confusion_matrix(metrics, title, path):
     """Confusion matrix'i PNG resmi olarak kaydeder (rapor icin)."""
     import matplotlib
-    matplotlib.use("Agg")  # ekran acmadan dosyaya ciz
+    matplotlib.use("Agg")  
     import matplotlib.pyplot as plt
 
     cm = metrics["confusion_matrix"]
