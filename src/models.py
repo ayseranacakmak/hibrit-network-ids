@@ -1,4 +1,4 @@
-"""ML modelleri - Hatice."""
+"""ML modelleri """
 import math
 
 import joblib
@@ -11,7 +11,6 @@ from src.config import FEATURES, OUTPUT_DIR, RANDOM_STATE
 from src.evaluation import LABEL_NAMES, compute_metrics
 from src.preprocessing import build_pipeline
 
-# ML tarafinin kaydedecegi dosyalar
 MODEL_PATH = OUTPUT_DIR / "best_model.joblib"
 ALL_MODELS_PATH = OUTPUT_DIR / "all_models.joblib"
 METRICS_PATH = OUTPUT_DIR / "metrics.json"
@@ -23,7 +22,7 @@ def get_models():
     return {
         "Logistic Regression": build_pipeline(
             LogisticRegression(max_iter=1000, random_state=RANDOM_STATE), scale=True),
-        # max_depth=15: validation deneyine gore secildi (val F1 0.9577, fark 0.0037)
+        
         "Decision Tree": build_pipeline(
             DecisionTreeClassifier(max_depth=15, random_state=RANDOM_STATE), scale=False),
         "Random Forest": build_pipeline(
@@ -74,7 +73,7 @@ def load_model(path=MODEL_PATH):
     return joblib.load(path)
 
 
-_cached_bundle = None  # model her istekte yeniden yuklenmesin diye hafizada tutulur
+_cached_bundle = None  
 
 
 def _get_bundle():
@@ -113,6 +112,6 @@ def predict_ml(record):
     clean = validate_record(record)
     bundle = _get_bundle()
     row = pd.DataFrame([clean], columns=bundle["features"])
-    attack_probability = float(bundle["model"].predict_proba(row)[0][1])  # [P(NORMAL), P(ATTACK)]
+    attack_probability = float(bundle["model"].predict_proba(row)[0][1]) 
     decision = LABEL_NAMES[1] if attack_probability >= 0.5 else LABEL_NAMES[0]
     return decision, round(attack_probability, 4)
