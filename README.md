@@ -1269,7 +1269,8 @@ açık olmalıdır.
 ---
 
 ## 24. Projenin Sınırlılıkları
-
+- Tekrarlanan kayıtların train ve validation kümelerinde bulunması,
+  validation performansının olduğundan yüksek görünmesine neden olabilir.
 - Sistem gerçek zamanlı ağ paketi toplamak yerine verilen
   bağlantı özellikleri üzerinden tahmin yapmaktadır.
 - Modeller yalnızca UNSW-NB15 veri setinde değerlendirilmiştir.
@@ -1317,6 +1318,9 @@ testleri üzerine çalışmalar gerçekleştirilmiştir.
 
 ## 26. Yapay Zekâ Kullanım Açıklaması
 
+ML modüllerinin ilk kod iskeleti ve açıklamalarının
+hazırlanmasında Claude (Anthropic) desteğinden yararlanılmıştır.
+
 Hatice'nin makine öğrenmesi kodlarının hazırlanması,
 açıklanması, düzenlenmesi, testlerin geliştirilmesi,
 görselleştirme, arayüz düzenleme ve dokümantasyon
@@ -1337,5 +1341,5 @@ alınmış ve yazılım testleri gerçekleştirilmiştir.
 - [Matplotlib](https://matplotlib.org/)
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Streamlit](https://docs.streamlit.io/)
-- [Pytest](https://docs.pytest.org/)
+- [Pytest](https://docs.pytest.org/) 
 - Ders kapsamında kullanılan eğitim materyalleri

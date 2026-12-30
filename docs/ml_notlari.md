@@ -209,4 +209,4 @@ Rana'nin kural/hibrit tahmin dosyasi geldikten sonra doldurulacak.
 
 ## 11. Yapay Zeka Kullanimi
 
-ML modullerinin kod iskeleti ve aciklamalari Claude (Anthropic) yardimiyla
+ML modullerinin kod iskeleti ve aciklamalari Claude (Anthropic) yardimiyla 
