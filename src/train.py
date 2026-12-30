@@ -1,6 +1,5 @@
-"""Egitim betigi - Hatice. Calistirma: python -m src.train
+"""Egitim betigi. Calistirma: python -m src.train
 
-TEST VERISINE BURADA HIC DOKUNULMAZ.
 """
 import joblib
 
@@ -45,7 +44,7 @@ def main():
         print(f"{row['feature']:<8} {row['importance']:.4f}")
 
     save_model(models[best_name], best_name)
-    joblib.dump(models, ALL_MODELS_PATH, compress=3)   # final degerlendirme icin 3 model birden
+    joblib.dump(models, ALL_MODELS_PATH, compress=3)   
     save_json({"validation_metrics": val_results,
                "best_model": best_name,
                "overfitting_check": overfit,
