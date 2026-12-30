@@ -149,3 +149,24 @@ def test_invalid_class_label():
 
     with pytest.raises(ValueError):
         compute_metrics([0, 1], [0, 0.5]) 
+        
+ # Test 11: Veri ve etiket sayıları eşit olmalı.
+def test_error_record_length(fake_data):
+    X, y = fake_data
+
+    model = get_models()["Decision Tree"]
+    model.fit(X[FEATURES], y)
+
+    with pytest.raises(ValueError):
+        find_errors(model, X, y.iloc[:-1])
+
+
+# Test 12: Hata örneği sayısı negatif olmamalı.
+def test_negative_example_count(fake_data):
+    X, y = fake_data
+
+    model = get_models()["Decision Tree"]
+    model.fit(X[FEATURES], y)
+
+    with pytest.raises(ValueError):
+        find_errors(model, X, y, max_examples=-1) 
