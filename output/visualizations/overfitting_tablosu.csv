@@ -1,0 +1,4 @@
+﻿Model,train_f1,validation_f1,gap
+Logistic Regression,0.8916,0.8931,-0.0015
+Decision Tree,0.9614,0.9577,0.0037
+Random Forest,0.9627,0.96,0.0027

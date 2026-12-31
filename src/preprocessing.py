@@ -1,6 +1,3 @@
-"""Veri on isleme (preprocessing)
-Secilen feature'lari ML modellerinin kullanabilecegi ortak formata getirir.
-"""
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
@@ -8,46 +5,80 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.config import FEATURES, LEAKAGE_COLUMNS
 
+
+# CyberGuard Hafta 4: ColumnTransformer ve Pipeline örneği temel alındı.
+# Final projesinde seçtiğimiz 6 özellik sayısal.
+NUMERIC_FEATURES = FEATURES.copy()
 CATEGORICAL_FEATURES = []
-NUMERIC_FEATURES = [f for f in FEATURES if f not in CATEGORICAL_FEATURES]
 
 
+# Özellik listesini kontrol ediyoruz.
 def check_no_leakage(feature_list):
-    """Ozellik listesinde label / attack_cat / id varsa hata firlatir."""
-    bad = [col for col in feature_list if col in LEAKAGE_COLUMNS]
+    bad = []
+
+    for feature in feature_list:
+        if feature in LEAKAGE_COLUMNS:
+            bad.append(feature)
+
     if bad:
-        raise ValueError(f"Veri sizintisi! Bu sutunlar ozellik olamaz: {bad}")
+        raise ValueError(f"Bu sütunlar modele verilemez: {bad}")
+
+    # Aynı özellik birden fazla kez kullanılmasın.
+    if len(feature_list) != len(set(feature_list)):
+        raise ValueError("Tekrarlanan özellik var.")
 
 
 def build_preprocessor(scale=True,
                        numeric_features=NUMERIC_FEATURES,
                        categorical_features=CATEGORICAL_FEATURES):
-    """Sayisal ve kategorik sutunlar icin donusum adimlarini kurar.
 
-    scale=True  -> StandardScaler uygulanir (Logistic Regression icin)
-    scale=False -> olcekleme yok (Decision Tree / Random Forest icin)
-    """
-    check_no_leakage(list(numeric_features) + list(categorical_features))
+    numeric_features = list(numeric_features)
+    categorical_features = list(categorical_features)
 
-    numeric_steps = [("imputer", SimpleImputer(strategy="median"))]
+    check_no_leakage(numeric_features + categorical_features)
+
+    if not numeric_features and not categorical_features:
+        raise ValueError("En az bir özellik gerekli.")
+
+    # Eksik değerleri medyan ile dolduruyoruz.
+    numeric_steps = [
+        ("imputer", SimpleImputer(strategy="median"))
+    ]
+
+    # Logistic Regression için ölçeklendirme yapıyoruz.
     if scale:
         numeric_steps.append(("scaler", StandardScaler()))
-    transformers = [("num", Pipeline(numeric_steps), list(numeric_features))]
 
+    numeric_pipeline = Pipeline(numeric_steps)
+
+    transformers = [
+        ("num", numeric_pipeline, list(numeric_features))
+    ]
+
+    # İleride kategorik özellik eklersek bu bölüm kullanılacak.
     if categorical_features:
         categorical_pipeline = Pipeline([
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore"))
         ])
-        transformers.append(("cat", categorical_pipeline, list(categorical_features)))
 
-    return ColumnTransformer(transformers=transformers, remainder="drop")
+        transformers.append(
+            ("cat", categorical_pipeline, list(categorical_features))
+        )
+
+    return ColumnTransformer(
+        transformers=transformers,
+        remainder="drop"
+    )
 
 
+# Ön işleme ile modeli birleştiriyoruz.
 def build_pipeline(model, scale=True):
-    """On isleme + modeli tek bir nesnede birlestirir; fit sadece train'e yapilir."""
-    return Pipeline([
-        ("preprocessor", build_preprocessor(scale=scale)),
-        ("model", model),
+    preprocessor = build_preprocessor(scale=scale)
+
+    pipeline = Pipeline([
+        ("preprocessor", preprocessor),
+        ("model", model)
     ])
-    
+
+    return pipeline

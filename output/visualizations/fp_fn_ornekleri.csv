@@ -1,0 +1,7 @@
+﻿Model,Hata,Test satiri,Gercek sinif,dur,sbytes,dbytes,spkts,dpkts,sttl
+Logistic Regression,false_positive,0,NORMAL,1.1e-05,496.0,0.0,2.0,0.0,254.0
+Logistic Regression,false_negative,253,ATTACK,0.224524,830.0,960.0,10.0,8.0,62.0
+Decision Tree,false_positive,0,NORMAL,1.1e-05,496.0,0.0,2.0,0.0,254.0
+Decision Tree,false_negative,283,ATTACK,0.833854,738.0,354.0,10.0,8.0,254.0
+Random Forest,false_positive,0,NORMAL,1.1e-05,496.0,0.0,2.0,0.0,254.0
+Random Forest,false_negative,290,ATTACK,0.694908,546.0,354.0,10.0,8.0,254.0
