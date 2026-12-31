@@ -6,12 +6,11 @@ from src.evaluation import LABEL_NAMES, compute_metrics
 from src.preprocessing import build_pipeline
 
 
-# Eğitim ve validation sonuçlarını karşılaştırıyorum.
+# Eğitim ve validation F1 değerlerini karşılaştırıyoruz.
 def overfitting_check(models, X_train, y_train, X_val, y_val):
     report = {}
 
     for name, model in models.items():
-
         train_pred = model.predict(X_train[FEATURES])
         val_pred = model.predict(X_val[FEATURES])
 
@@ -29,7 +28,7 @@ def overfitting_check(models, X_train, y_train, X_val, y_val):
     return report
 
 
-# Farklı ağaç derinliklerini deniyorum.
+# Farklı ağaç derinliklerini deniyoruz.
 def decision_tree_depth_experiment(
     X_train, y_train, X_val, y_val,
     depths=(2, 4, 6, 8, 10, 15, 20, None)
@@ -37,7 +36,6 @@ def decision_tree_depth_experiment(
     rows = []
 
     for depth in depths:
-
         tree = DecisionTreeClassifier(
             max_depth=depth,
             random_state=RANDOM_STATE
@@ -68,7 +66,7 @@ def decision_tree_depth_experiment(
     return rows
 
 
-# Derinlik deneyinin grafiği
+# Derinlik deneyinin grafiğini oluşturuyoruz.
 def plot_depth_experiment(rows, path):
     import matplotlib
     matplotlib.use("Agg")
@@ -103,13 +101,13 @@ def plot_depth_experiment(rows, path):
     plt.tight_layout()
 
     path.parent.mkdir(parents=True, exist_ok=True)
+
     plt.savefig(path, dpi=150)
     plt.close()
 
 
-# Özelliklerin önem değerlerini buluyorum.
+# Özelliklerin önem değerlerini buluyoruz.
 def get_feature_importance(tree_pipeline):
-
     model = tree_pipeline.named_steps["model"]
     preprocessor = tree_pipeline.named_steps["preprocessor"]
 
@@ -137,7 +135,7 @@ def get_feature_importance(tree_pipeline):
     return result
 
 
-# Özellik önemlerini yüzde olarak gösteriyorum.
+# Özellik önemlerini yüzde olarak gösteriyoruz.
 def plot_feature_importance(importances, path):
     import matplotlib
     matplotlib.use("Agg")
@@ -171,21 +169,21 @@ def plot_feature_importance(importances, path):
     fig.tight_layout()
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=150)
 
+    fig.savefig(path, dpi=150)
     plt.close(fig)
 
 
-# Karar ağacının bir kayıt için izlediği yol
+# Karar ağacının bir kayıt için izlediği yolu buluyoruz.
 def explain_tree_decision(tree_pipeline, row):
-
     preprocessor = tree_pipeline.named_steps["preprocessor"]
     tree = tree_pipeline.named_steps["model"]
 
     names = preprocessor.get_feature_names_out()
     names = [name.split("__", 1)[-1] for name in names]
 
-    x = preprocessor.transform(row[FEATURES])
+    # Karar ağacının kullandığı sayısal veri tipine dönüştürüyoruz.
+    x = preprocessor.transform(row[FEATURES]).astype(np.float32)
 
     node_ids = tree.decision_path(x).indices
     leaf_id = tree.apply(x)[0]
@@ -193,7 +191,6 @@ def explain_tree_decision(tree_pipeline, row):
     steps = []
 
     for node in node_ids:
-
         if node == leaf_id:
             continue
 
@@ -220,9 +217,8 @@ def explain_tree_decision(tree_pipeline, row):
     }
 
 
-# Logistic Regression özellik katkıları
+# Logistic Regression özellik katkılarını hesaplıyoruz.
 def explain_logistic_decision(lr_pipeline, row, top_n=6):
-
     preprocessor = lr_pipeline.named_steps["preprocessor"]
     model = lr_pipeline.named_steps["model"]
 
@@ -238,11 +234,14 @@ def explain_logistic_decision(lr_pipeline, row, top_n=6):
     result = []
 
     for i in order:
-
         if contributions[i] > 0:
             direction = LABEL_NAMES[1]
-        else:
+
+        elif contributions[i] < 0:
             direction = LABEL_NAMES[0]
+
+        else:
+            direction = "ETKİ YOK"
 
         result.append({
             "feature": names[i],
@@ -253,9 +252,8 @@ def explain_logistic_decision(lr_pipeline, row, top_n=6):
     return result
 
 
-# Yanlış tahmin edilen kayıtları buluyorum.
+# Yanlış tahmin edilen kayıtları buluyoruz.
 def find_errors(model, X, y, max_examples=3):
-
     if len(X) != len(y):
         raise ValueError("Veri ve etiket sayıları eşit olmalı.")
 
@@ -279,9 +277,8 @@ def find_errors(model, X, y, max_examples=3):
     }
 
 
-# Bir kaydın altı özelliğini sözlük olarak döndürüyorum.
+# Bir kaydın altı özelliğini sözlük olarak döndürüyoruz.
 def describe_record(X, position):
-
     row = X.iloc[position]
 
     record = {}
