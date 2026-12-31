@@ -6,7 +6,8 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from src.config import FEATURES, LEAKAGE_COLUMNS
 
 
-# Kullandığımız 6 özelliğin tamamı sayısal.
+# CyberGuard Hafta 4: ColumnTransformer ve Pipeline örneği temel alındı.
+# Final projesinde seçtiğimiz 6 özellik sayısal.
 NUMERIC_FEATURES = FEATURES.copy()
 CATEGORICAL_FEATURES = []
 
@@ -31,7 +32,13 @@ def build_preprocessor(scale=True,
                        numeric_features=NUMERIC_FEATURES,
                        categorical_features=CATEGORICAL_FEATURES):
 
-    check_no_leakage(list(numeric_features) + list(categorical_features))
+    numeric_features = list(numeric_features)
+    categorical_features = list(categorical_features)
+
+    check_no_leakage(numeric_features + categorical_features)
+
+    if not numeric_features and not categorical_features:
+        raise ValueError("En az bir özellik gerekli.")
 
     # Eksik değerleri medyan ile dolduruyoruz.
     numeric_steps = [
