@@ -1,4 +1,6 @@
 import math
+from pathlib import Path
+
 import joblib
 import pandas as pd
 
@@ -17,12 +19,9 @@ ALL_MODELS_PATH = OUTPUT_DIR / "all_models.joblib"
 METRICS_PATH = OUTPUT_DIR / "metrics.json"
 VALIDATION_RESULTS_PATH = OUTPUT_DIR / "validation_results.json"
 
-ATTACK_THRESHOLD = 0.5
-
 
 # Kullanacağımız üç modeli oluşturuyoruz.
 def get_models():
-
     logistic = LogisticRegression(
         max_iter=1000,
         random_state=RANDOM_STATE
@@ -51,13 +50,11 @@ def get_models():
 
 # Üç modeli de aynı eğitim verisiyle eğitiyoruz.
 def train_models(X_train, y_train):
-
     trained = {}
 
     models = get_models()
 
     for name, model in models.items():
-
         print("Eğitiliyor:", name)
 
         model.fit(X_train[FEATURES], y_train)
@@ -69,11 +66,9 @@ def train_models(X_train, y_train):
 
 # Tahminleri gerçek etiketlerle karşılaştırıyoruz.
 def evaluate_on(models, X, y):
-
     results = {}
 
     for name, model in models.items():
-
         predictions = model.predict(X[FEATURES])
 
         results[name] = compute_metrics(y, predictions)
@@ -83,12 +78,10 @@ def evaluate_on(models, X, y):
 
 # Validation sonuçlarına göre en iyi modeli seçiyoruz.
 def select_best_model(validation_results):
-
     best_name = None
     best_score = None
 
     for name, metrics in validation_results.items():
-
         f1 = metrics["f1"]
         recall = metrics["recall"]
         fpr = metrics["fpr"]
@@ -97,7 +90,6 @@ def select_best_model(validation_results):
         score = (f1, recall, -fpr)
 
         if best_score is None or score > best_score:
-
             best_score = score
             best_name = name
 
@@ -109,6 +101,10 @@ def select_best_model(validation_results):
 
 # Eğitilmiş modeli kaydediyoruz.
 def save_model(model, model_name, path=MODEL_PATH):
+    path = Path(path)
+
+    if path.suffix != ".joblib":
+        raise ValueError("Model uzantısı .joblib olmalı.")
 
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -126,11 +122,11 @@ def save_model(model, model_name, path=MODEL_PATH):
     print("Dosya boyutu:", round(size_mb, 1), "MB")
 
 
-# Kaydedilen modeli tekrar yüklüyoruz.
+# Kendi oluşturduğumuz güvenilir modeli tekrar yüklüyoruz.
 def load_model(path=MODEL_PATH):
+    path = Path(path)
 
-    if not path.exists():
-
+    if not path.is_file():
         raise FileNotFoundError(
             "Model bulunamadı. Önce python -m src.train çalıştırın."
         )
@@ -143,11 +139,9 @@ _cached_bundle = None
 
 # Her tahminde modeli yeniden yüklememek için bellekte tutuyoruz.
 def _get_bundle():
-
     global _cached_bundle
 
     if _cached_bundle is None:
-
         _cached_bundle = load_model()
 
     return _cached_bundle
@@ -155,44 +149,33 @@ def _get_bundle():
 
 # Gelen kaydın özelliklerini kontrol ediyoruz.
 def validate_record(record):
-
     if not isinstance(record, dict):
-
         raise ValueError("Kayıt sözlük olmalı.")
 
     missing = []
 
     for feature in FEATURES:
-
         if feature not in record:
-
             missing.append(feature)
 
     if missing:
-
         raise ValueError(f"Eksik özellikler: {missing}")
 
     clean = {}
 
     for feature in FEATURES:
-
         value = record[feature]
 
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-
             raise ValueError(f"{feature} sayısal olmalı.")
 
         if not math.isfinite(value):
-
             raise ValueError(f"{feature} geçerli bir sayı değil.")
 
         if value < 0:
-
             raise ValueError(f"{feature} negatif olamaz.")
 
-        # TTL değerinin üst sınırını kontrol ediyoruz.
         if feature == "sttl" and value > 255:
-
             raise ValueError("STTL değeri 255'ten büyük olamaz.")
 
         clean[feature] = float(value)
@@ -202,7 +185,6 @@ def validate_record(record):
 
 # Tek bir ağ bağlantısı için tahmin yapıyoruz.
 def predict_ml(record):
-
     clean = validate_record(record)
 
     bundle = _get_bundle()
@@ -216,14 +198,10 @@ def predict_ml(record):
 
     probabilities = model.predict_proba(row)
 
-    attack_probability = float(probabilities[0][1])
+    attack_index = list(model.classes_).index(1)
+    attack_probability = float(probabilities[0][attack_index])
 
-    if attack_probability >= ATTACK_THRESHOLD:
-
-        decision = LABEL_NAMES[1]
-
-    else:
-
-        decision = LABEL_NAMES[0]
+    # Tekil ve toplu tahminlerde aynı karar yöntemini kullanıyoruz.
+    decision = LABEL_NAMES[int(model.predict(row)[0])]
 
     return decision, round(attack_probability, 4)
