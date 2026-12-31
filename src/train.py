@@ -1,8 +1,16 @@
 import time
 import joblib
 
-from src.config import OUTPUT_DIR
-from src.data_loader import get_train_val_test
+from sklearn.model_selection import train_test_split
+
+from src.config import (
+    OUTPUT_DIR,
+    TRAIN_FILE,
+    VALIDATION_SIZE,
+    RANDOM_STATE
+)
+
+from src.data_loader import load_csv, split_features_target
 from src.evaluation import print_comparison_table, save_json
 
 from src.explain import (
@@ -24,11 +32,33 @@ from src.models import (
 
 
 def main():
-
     start_time = time.perf_counter()
 
-    # Verileri alıyorum.
-    X_train, X_val, _X_test, y_train, y_val, _y_test = get_train_val_test()
+    # Eğitim için sadece training CSV dosyasını okuyoruz.
+    train_df = load_csv(TRAIN_FILE)
+
+    if train_df.empty:
+        raise ValueError("Eğitim CSV dosyası boş.")
+
+    X, y = split_features_target(train_df)
+
+    # Etiketlerin geçerli olup olmadığını kontrol ediyoruz.
+    if y.isna().any() or not y.isin([0, 1]).all():
+        raise ValueError("Eğitim etiketleri 0 veya 1 olmalı.")
+
+    y = y.astype(int)
+
+    if y.nunique() != 2:
+        raise ValueError("Eğitim verisinde iki sınıf da bulunmalı.")
+
+    # Verinin %80'i eğitim, %20'si validation için ayrılıyor.
+    X_train, X_val, y_train, y_val = train_test_split(
+        X,
+        y,
+        test_size=VALIDATION_SIZE,
+        random_state=RANDOM_STATE,
+        stratify=y
+    )
 
     print("=== VERI SAYILARI ===")
     print(f"Train: {len(X_train)} kayit")
@@ -54,7 +84,6 @@ def main():
     )
 
     for name, row in overfit.items():
-
         train_f1 = row["train_f1"]
         val_f1 = row["validation_f1"]
         gap = row["gap"]
@@ -66,7 +95,7 @@ def main():
             f"Fark={gap:.4f}"
         )
 
-    # Farklı ağaç derinliklerini deniyorum.
+    # Farklı ağaç derinliklerini deniyoruz.
     print("\n=== DECISION TREE DERINLIK DENEYI ===")
 
     depth_rows = decision_tree_depth_experiment(
@@ -74,7 +103,6 @@ def main():
     )
 
     for row in depth_rows:
-
         depth = str(row["max_depth"])
         train_f1 = row["train_f1"]
         val_f1 = row["validation_f1"]
@@ -87,20 +115,20 @@ def main():
             f"Fark={gap:.4f}"
         )
 
-    # Derinlik deneyi grafiği
+    # Derinlik deneyi grafiğini kaydediyoruz.
     depth_path = OUTPUT_DIR / "decision_tree_depth.png"
 
     plot_depth_experiment(depth_rows, depth_path)
 
     print(f"Grafik kaydedildi: {depth_path.name}")
 
-    # En iyi modeli seçiyorum.
+    # Validation sonuçlarına göre en iyi modeli seçiyoruz.
     best_name = select_best_model(val_results)
 
     print("\n=== EN IYI MODEL ===")
     print(best_name)
 
-    # Random Forest özellik önemleri
+    # Random Forest özellik önemlerini hesaplıyoruz.
     print("\n=== FEATURE IMPORTANCE ===")
 
     importances = get_feature_importance(
@@ -108,7 +136,6 @@ def main():
     )
 
     for row in importances:
-
         feature = row["feature"]
         importance = row["importance"] * 100
 
@@ -120,12 +147,12 @@ def main():
 
     print(f"Grafik kaydedildi: {importance_path.name}")
 
-    # Eğitilen modelleri kaydediyorum.
+    # Eğitilen modelleri kaydediyoruz.
     save_model(models[best_name], best_name)
 
     joblib.dump(models, ALL_MODELS_PATH, compress=3)
 
-    # Sonuçları JSON dosyasına kaydediyorum.
+    # Deney sonuçlarını JSON dosyasına kaydediyoruz.
     results = {
         "validation_metrics": val_results,
         "best_model": best_name,
