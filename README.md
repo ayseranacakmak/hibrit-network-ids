@@ -2,305 +2,228 @@
 
 ## 1. Projenin Amacı
 
-Bu projede ağ bağlantılarının normal veya saldırı içerikli
-olduğunu belirleyen hibrit bir saldırı tespit sistemi geliştirilmiştir.
+Bu projede kural tabanlı saldırı tespiti ile makine öğrenmesini
+birleştiren hibrit bir saldırı tespit sistemi geliştirilmiştir.
 
-IDS (Intrusion Detection System), Türkçede Saldırı Tespit Sistemi
-anlamına gelmektedir.
-
-Projede iki farklı saldırı tespit yaklaşımı kullanılmıştır:
-
-- Kural tabanlı saldırı tespiti
-- Makine öğrenmesi tabanlı saldırı tespiti
-
-Bu iki yaklaşımın sonuçları OR ve AND mantığı kullanılarak
-birleştirilmiştir.
-
-Projenin amacı farklı saldırı tespit yöntemlerinin performanslarını
-karşılaştırmak, saldırı kaçırma ve yanlış alarm oranlarını incelemek
-ve hibrit bir karar mekanizması oluşturmaktır.
-
-Sınıf etiketleri:
+UNSW-NB15 veri seti kullanılarak ağ bağlantıları iki sınıfa ayrılmıştır:
 
 - NORMAL (0): Normal ağ bağlantısı
 - ATTACK (1): Saldırı içerikli ağ bağlantısı
+
+Projenin amacı farklı saldırı tespit yöntemlerini karşılaştırmak,
+saldırıların yakalanma oranını artırmak ve yanlış alarm oranlarını
+incelemektir.
+
+Sistem, girilen ağ bağlantısı özellikleri ve etiketli veri setleri
+üzerinde çalışmaktadır. Gerçek zamanlı ağ paketi toplamaz.
 
 ---
 
 ## 2. Görev Paylaşımı
 
-Projenin ilk sürümü Hatice ve Rana tarafından ortak olarak
-geliştirilmiştir.
+Projenin ilk sürümü Hatice ve Rana tarafından ortak geliştirilmiştir.
 
-### Rana'nın Çalışmaları
-
-- UNSW-NB15 veri setinin hazırlanması
-- CSV dosyalarının okunması
-- Train, validation ve test kümelerinin oluşturulması
-- Keşifsel veri analizi (EDA)
-- Normal ve saldırı kayıtlarının karşılaştırılması
-- Kural tabanlı sistemin geliştirilmesi
-- R1 ve R2 kurallarının denenmesi
-- Hibrit OR ve AND karar mekanizmasının oluşturulması
-- FastAPI ile API geliştirilmesi
-- İlk Streamlit arayüzünün oluşturulması
-- Kural, hibrit sistem ve API testlerinin yazılması
-
-### Hatice'nin Çalışmaları
-
-- Veri ön işleme
-- Veri sızıntısı ve tekrarlanan özellik kontrolü
-- Eksik değer yönetimi
-- Özelliklerin ölçeklendirilmesi
-- ColumnTransformer ve Pipeline oluşturulması
-- Logistic Regression, Decision Tree ve Random Forest modellerinin eğitilmesi
-- Performans metriklerinin hesaplanması
-- Validation sonuçlarına göre model seçimi
-- Overfitting kontrolü
-- Maksimum derinlik deneyi
-- Joblib ile model kaydetme ve yükleme
-- ML tahmin fonksiyonunun oluşturulması
-- Feature Importance analizi
-- Açıklanabilir yapay zekâ (XAI)
-- False Positive ve False Negative analizi
-- Altı yaklaşımın nihai test değerlendirmesi
-- Makine öğrenmesi testlerinin geliştirilmesi
-- Deney grafiklerinin ve tablolarının oluşturulması
-- Streamlit arayüzünün düzenlenmesi
-- Proje dokümantasyonunun hazırlanması
+| Rana'nın Çalışmaları | Hatice'nin Çalışmaları |
+|---|---|
+| Veri setinin hazırlanması | Veri ön işleme |
+| Train, validation ve test ayrımı | Veri sızıntısı kontrolü |
+| Keşifsel veri analizi (EDA) | Makine öğrenmesi modelleri |
+| Normal ve saldırı kayıtlarının incelenmesi | Performans metrikleri |
+| R1 ve R2 kurallarının oluşturulması | Model seçimi |
+| Kural tabanlı saldırı tespiti | Overfitting kontrolü |
+| Hibrit OR ve AND sistemi | Maksimum derinlik deneyi |
+| FastAPI geliştirme | Model kaydetme ve yükleme |
+| İlk Streamlit arayüzü | Açıklanabilir yapay zekâ (XAI) |
+| Kural ve API testleri | FP ve FN analizi |
+| | Nihai model karşılaştırması |
+| | Grafik ve tablo oluşturma |
+| | Veri filtreleme ve CSV raporlama |
+| | Arayüz geliştirme |
+| | ML ve raporlama testleri |
+| | Proje dokümantasyonu |
 
 ---
 
-## 3. Kullanılan Teknolojiler
+## 3. Hibrit Sistemin Çalışma Mantığı
 
-| Teknoloji | Kullanım amacı |
-|---|---|
-| Python | Projenin geliştirilmesi |
-| Pandas | Veri okuma, analiz ve düzenleme |
-| NumPy | Sayısal ve mantıksal işlemler |
-| Scikit-learn | Makine öğrenmesi ve veri ön işleme |
-| Matplotlib | Grafik ve tablo oluşturma |
-| Joblib | Eğitilmiş modelleri kaydetme ve yükleme |
-| FastAPI | REST API oluşturma |
-| Uvicorn | API sunucusunu çalıştırma |
-| Streamlit | Kullanıcı arayüzü |
-| Requests | Arayüz ile API arasındaki iletişim |
-| Pytest | Yazılım testleri |
-| Git ve GitHub | Sürüm kontrolü |
-| JSON | Deney sonuçlarının saklanması |
-| CSV | Veri seti ve karşılaştırma tabloları |
+Ağ bağlantısına ait altı özellik kural tabanlı sisteme ve
+makine öğrenmesi modeline gönderilir.
+
+İki sistemin kararları hibrit karar motorunda birleştirilir.
+
+```mermaid
+flowchart TD
+    A[Ağ Bağlantısı] --> B[Altı Giriş Özelliği]
+    B --> C[Kural Tabanlı Sistem]
+    B --> D[Veri Ön İşleme]
+    D --> E[Random Forest]
+    C --> F[Kural Kararı]
+    E --> G[ML Kararı]
+    F --> H[Hibrit Karar Motoru]
+    G --> H
+    H --> I[OR / AND]
+    I --> J[NORMAL veya ATTACK]
+```
+
+### Hibrit OR
+
+Kural veya makine öğrenmesi sistemlerinden en az biri ATTACK
+derse sonuç ATTACK olur.
+
+$$Hybrid_{OR}=Kural \lor ML$$
+
+```python
+np.logical_or(rule_preds, ml_preds).astype(int)
+```
+
+### Hibrit AND
+
+Her iki sistem de ATTACK derse sonuç ATTACK olur.
+
+$$Hybrid_{AND}=Kural \land ML$$
+
+```python
+np.logical_and(rule_preds, ml_preds).astype(int)
+```
+
+### Hibrit Karar Tablosu
+
+| Kural Kararı | ML Kararı | OR Sonucu | AND Sonucu |
+|---|---|---|---|
+| NORMAL | NORMAL | NORMAL | NORMAL |
+| NORMAL | ATTACK | ATTACK | NORMAL |
+| ATTACK | NORMAL | ATTACK | NORMAL |
+| ATTACK | ATTACK | ATTACK | ATTACK |
+
+Tekil ağ bağlantısı tahmininde OR yöntemi kullanılmaktadır.
+AND yöntemi performans karşılaştırması amacıyla değerlendirilmiştir.
 
 ---
 
 ## 4. Veri Seti
 
-Projede UNSW-NB15 ağ saldırısı veri seti kullanılmıştır.
+Projede UNSW-NB15 veri seti kullanılmıştır.
 
-Kullanılan dosyalar:
+Orijinal eğitim veri seti %80 train ve %20 validation
+olarak ayrılmıştır. Test veri seti ayrı tutulmuştur.
 
-- UNSW_NB15_training-set.csv
-- UNSW_NB15_testing-set.csv
+Veri bölme işleminde `random_state=42` ve sınıf oranlarını
+korumak için `stratify` kullanılmıştır.
 
-Orijinal eğitim veri setinin %80'i train, %20'si validation
-olarak ayrılmıştır. Orijinal test dosyası ayrı tutulmuştur.
-
-Veri bölme işlemlerinde random_state=42 kullanılmıştır.
-Stratify sayesinde train ve validation kümelerindeki sınıf
-oranları korunmuştur.
-
-### 4.1. Veri Dağılımı
-
-| Veri kümesi | NORMAL | ATTACK | Toplam |
+| Veri Kümesi | NORMAL | ATTACK | Toplam |
 |---|---:|---:|---:|
 | Train | 44.800 | 95.472 | 140.272 |
 | Validation | 11.200 | 23.869 | 35.069 |
 | Test | 37.000 | 45.332 | 82.332 |
 | **Toplam** | **93.000** | **164.673** | **257.673** |
 
-![Veri dağılımı](output/visualizations/veri_seti_dagilim_grafigi.png)
+![Veri Seti Dağılımı](output/visualizations/veri_seti_dagilim_grafigi.png)
 
-- Train: Modellerin eğitilmesinde kullanılmıştır.
-- Validation: Model karşılaştırması ve seçiminde kullanılmıştır.
-- Test: Nihai model performansının ölçülmesinde kullanılmıştır.
+- Train: Model eğitimi
+- Validation: Model karşılaştırması ve seçimi
+- Test: Nihai performans değerlendirmesi
 
-### 4.2. Kullanılan Özellikler
-
-Projede altı sayısal özellik kullanılmıştır.
+### Kullanılan Özellikler
 
 | Özellik | Açıklama |
 |---|---|
-| dur | Ağ bağlantısının saniye cinsinden süresi |
-| sbytes | Kaynaktan hedefe gönderilen bayt miktarı |
-| dbytes | Hedeften kaynağa gönderilen bayt miktarı |
-| spkts | Kaynaktan hedefe gönderilen paket sayısı |
-| dpkts | Hedeften kaynağa gönderilen paket sayısı |
-| sttl | Kaynak paketlerinin Time To Live değeri |
+| dur | Bağlantı süresi (saniye) |
+| sbytes | Kaynaktan gönderilen bayt miktarı |
+| dbytes | Hedeften dönen bayt miktarı |
+| spkts | Kaynaktan gönderilen paket sayısı |
+| dpkts | Hedeften dönen paket sayısı |
+| sttl | Kaynak paketinin TTL değeri |
 
-Bu özellikler bağlantı süresi, veri miktarı, paket sayısı ve
-TTL bilgisi gibi temel ağ trafiği davranışlarını temsil etmektedir.
+Hedef değişken `label` sütunudur.
 
-Altı özellik kullanılması hem model girişlerini sade tutmakta
-hem de kural tabanlı sistem ile ML sisteminin ortak özellikler
-üzerinden çalışmasını sağlamaktadır.
-
-### 4.3. Hedef Değişken
-
-Modelin tahmin etmeye çalıştığı değişken label sütunudur.
-
-- label = 0: NORMAL
-- label = 1: ATTACK
+`id`, `attack_cat` ve `label` sütunları modelin giriş özelliği
+olarak kullanılmamıştır.
 
 ---
 
-## 5. Keşifsel Veri Analizi (EDA)
+## 5. Veri Analizi ve Ön İşleme
 
-İlgili dosya: `src/eda.py`
+### Keşifsel Veri Analizi (EDA)
 
-Veri setini anlamak ve saldırı kayıtlarındaki ortak özellikleri
-belirlemek amacıyla keşifsel veri analizi yapılmıştır.
+`src/eda.py` dosyasında veri seti incelenmiş, normal ve saldırı
+kayıtları karşılaştırılmıştır.
 
-Gerçekleştirilen işlemler:
+Eğitim verisindeki özellik medyanları:
 
-- Veri setinin satır ve sütun sayılarının incelenmesi
-- Veri tiplerinin kontrol edilmesi
-- Eksik değerlerin belirlenmesi
-- Normal ve saldırı kayıtlarının sayılması
-- Sınıf oranlarının hesaplanması
-- Saldırı türlerinin incelenmesi
-- En sık kullanılan protokollerin incelenmesi
-- Normal ve saldırı kayıtlarının özellik medyanlarının karşılaştırılması
-- dbytes=0 olan bağlantıların incelenmesi
-- Normal ve saldırı kayıtlarındaki sttl değerlerinin karşılaştırılması
+| Özellik | NORMAL | ATTACK |
+|---|---:|---:|
+| dur | 0,0386 | 0,000009 |
+| sbytes | 1470 | 200 |
+| dbytes | 1112 | 0 |
+| spkts | 12 | 2 |
+| dpkts | 10 | 0 |
+| sttl | 31 | 254 |
 
-EDA sonuçlarından yararlanılarak kural tabanlı sistem
-geliştirilmiştir.
+Veri analizi sonuçlarından yararlanılarak kural tabanlı
+sistem geliştirilmiştir.
 
-İlgili tablolar:
+### Veri Ön İşleme
+
+`src/preprocessing.py` dosyasında aşağıdaki işlemler yapılmıştır.
+
+| İşlem | Kullanım Amacı |
+|---|---|
+| Veri sızıntısı kontrolü | Hedef ve yasaklı sütunların modele verilmesini engellemek |
+| Tekrarlanan özellik kontrolü | Aynı özelliğin iki kez kullanılmasını önlemek |
+| SimpleImputer | Eksik sayısal değerleri medyan ile doldurmak |
+| StandardScaler | Logistic Regression özelliklerini standartlaştırmak |
+| OneHotEncoder | Kategorik özellikler için altyapı oluşturmak |
+| ColumnTransformer | Özelliklere uygulanacak işlemleri düzenlemek |
+| Pipeline | Ön işleme ve modeli tek yapıda birleştirmek |
+
+Mevcut modellerde altı sayısal özellik kullanılmıştır.
+Kategorik özellikler model eğitimine dahil edilmemiştir.
+
+```mermaid
+flowchart LR
+    A[Ham Veri] --> B[Özellik Seçimi]
+    B --> C[Veri Sızıntısı Kontrolü]
+    C --> D[Eksik Değer Yönetimi]
+    D --> E[Gerekirse Ölçeklendirme]
+    E --> F[ML Modeli]
+    F --> G[Tahmin]
+```
+
+Ön işleme adımları yalnızca eğitim verisi üzerinde fit edilmiştir.
+
+StandardScaler yalnızca Logistic Regression modelinde
+kullanılmıştır.
+
+Ayrıntılı veri tabloları:
 
 - [Eksik değer tablosu](output/visualizations/eksik_deger_tablosu.csv)
 - [Özellik medyanları](output/visualizations/feature_medyanlari.csv)
-- [Veri dağılımı](output/visualizations/veri_seti_dagilimi.csv)
 
 ---
 
-## 6. Veri Ön İşleme
+## 6. Kural Tabanlı Saldırı Tespiti
 
-İlgili dosya: `src/preprocessing.py`
+`src/rules.py` dosyasında iki farklı kural değerlendirilmiştir.
 
-Verilerin makine öğrenmesi modellerinin kullanabileceği
-bir formata getirilmesi amacıyla ön işleme yapılmıştır.
-
-### 6.1. Veri Sızıntısı Kontrolü
-
-Aşağıdaki sütunlar modelin giriş özelliklerine dahil edilmemiştir:
-
-- id
-- label
-- attack_cat
-
-label hedef değişkendir. attack_cat ise saldırı türü hakkında
-doğrudan bilgi içermektedir.
-
-Bu sütunların model girdisi olarak kullanılması yanıltıcı
-performans sonuçlarına neden olabilir.
-
-Ayrıca aynı özelliğin birden fazla kez kullanılmasını engelleyen
-tekrarlanan özellik kontrolü eklenmiştir.
-
-### 6.2. Eksik Değer Yönetimi
-
-Eksik sayısal değerler SimpleImputer kullanılarak yönetilmiştir.
-
-```python
-SimpleImputer(strategy="median")
-```
-
-Eksik değerler eğitim verisinden hesaplanan medyan değerlerle
-doldurulmaktadır.
-
-### 6.3. Ölçeklendirme
-
-Logistic Regression modelinde StandardScaler kullanılmıştır.
-
-Standartlaştırma formülü:
-
-$$z=\frac{x-\mu}{\sigma}$$
-
-- x: Özelliğin mevcut değeri
-- μ: Eğitim verisinin ortalaması
-- σ: Eğitim verisinin standart sapması
-
-Decision Tree ve Random Forest modelleri eşik değerlerine göre
-çalıştıkları için ölçeklendirme kullanılmamıştır.
-
-### 6.4. Kategorik Özellikler
-
-Mevcut altı özelliğin tamamı sayısaldır.
-
-İleride kategorik özellik kullanılabilmesi için OneHotEncoder
-altyapısı hazırlanmıştır. Mevcut deneylerde aktif olarak
-kullanılmamıştır.
-
-### 6.5. Pipeline
-
-ColumnTransformer ile seçilen sütunlara uygun ön işleme
-uygulanmaktadır.
-
-Pipeline ile ön işleme ve makine öğrenmesi modeli tek bir
-yapı içerisinde birleştirilmiştir.
-
-```text
-Ham veri
-    |
-Eksik değer yönetimi
-    |
-Gerekirse ölçeklendirme
-    |
-Makine öğrenmesi modeli
-    |
-Tahmin
-```
-
-Ön işleme parametreleri ve modeller yalnızca train verisi
-üzerinde fit edilmiştir.
-
----
-
-## 7. Kural Tabanlı Saldırı Tespit Sistemi
-
-İlgili dosya: `src/rules.py`
-
-Kural tabanlı sistem EDA sırasında gözlemlenen ağ trafiği
-davranışlarından yararlanarak geliştirilmiştir.
-
-### 7.1. R1 Kuralı
+### R1 Kuralı
 
 ```python
 dbytes == 0 and sttl in (254, 62)
 ```
 
-Hedef tarafından cevap dönmemesi ve kaynak TTL değerinin
-254 veya 62 olması durumunda bağlantı ATTACK olarak
-değerlendirilmektedir.
+Cevap dönmeyen ve kaynak TTL değeri 254 veya 62 olan
+bağlantılar ATTACK olarak değerlendirilir.
 
-Matematiksel gösterimi:
-
-$$R1=(dbytes=0)\land(sttl=254\lor sttl=62)$$
-
-Koşul sağlanmazsa kural tabanlı sistem NORMAL kararı verir.
-
-### 7.2. R2 Kuralı
-
-Deneme amacıyla ikinci bir kural oluşturulmuştur.
+### R2 Kuralı
 
 ```python
 dur < 0.01 and spkts <= 2 and dbytes == 0
 ```
 
-Bu kural kısa süreli, az paket gönderen ve cevap dönmeyen
-bağlantıları saldırı olarak değerlendirmektedir.
+Kısa süreli, az paket gönderen ve cevap dönmeyen bağlantıları
+tespit etmek amacıyla denenmiştir.
 
-### 7.3. R1 ve R2 Validation Sonuçları
+### Kural Karşılaştırması (Validation)
 
 | Metrik | R1 | R2 |
 |---|---:|---:|
@@ -312,210 +235,45 @@ bağlantıları saldırı olarak değerlendirmektedir.
 | FP | 696 | 1.192 |
 | FN | 8.439 | 9.051 |
 
-R1 kuralı R2'ye göre daha yüksek F1 ve daha düşük FPR
-elde etmiştir.
-
-Bu nedenle mevcut sistemde R1 kullanılmaktadır.
+R1 daha yüksek F1 ve daha düşük FPR elde ettiği için seçilmiştir.
 
 ---
 
-## 8. Makine Öğrenmesi Modelleri
+## 7. Makine Öğrenmesi Modelleri
 
-İlgili dosyalar:
+`src/models.py` dosyasında üç farklı denetimli öğrenme
+algoritması kullanılmıştır.
 
-- `src/models.py`
-- `src/train.py`
-
-Projemiz denetimli öğrenmeye dayalı bir ikili sınıflandırma
-problemidir.
-
-Üç farklı algoritma aynı eğitim verileriyle eğitilmiş ve
-validation kümesinde karşılaştırılmıştır.
-
-### 8.1. Logistic Regression
-
-Logistic Regression, özelliklerin katsayılarını öğrenerek
-bir kaydın saldırı sınıfına ait olma olasılığını hesaplamaktadır.
-
-Matematiksel skor:
-
-$$z=b+w_1x_1+w_2x_2+\cdots+w_6x_6$$
-
-Sigmoid fonksiyonu:
-
-$$P(ATTACK)=\frac{1}{1+e^{-z}}$$
-
-Kullanılan model:
-
-```python
-LogisticRegression(
-    max_iter=1000,
-    random_state=42
-)
-```
-
-- max_iter: Maksimum optimizasyon iterasyonu
-- random_state: Rastgelelik kullanılan işlemlerin tekrarlanabilirliği
-
-Bu algoritmada StandardScaler kullanılmıştır.
-
-Logistic Regression daha basit bir sınıflandırma modeli
-olarak diğer algoritmalarla karşılaştırılmıştır.
-
-### 8.2. Decision Tree
-
-Decision Tree, veri setini özelliklere ve eşik değerlerine
-göre bölerek sınıflandırma yapmaktadır.
-
-Model en uygun bölmeleri eğitim verilerinden öğrenir.
-
-Varsayılan Gini safsızlığı formülü:
-
-$$Gini=1-\sum_{i=1}^{k}p_i^2$$
-
-Kullanılan model:
-
-```python
-DecisionTreeClassifier(
-    max_depth=15,
-    random_state=42
-)
-```
-
-Maksimum derinlik 15 ile sınırlandırılmıştır.
-
-Karar ağacının tercih edilme nedenlerinden biri modelin
-verdiği kararların adım adım açıklanabilir olmasıdır.
-
-### 8.3. Random Forest
-
-Random Forest, birden fazla karar ağacının sonuçlarını
-birleştiren bir topluluk öğrenmesi algoritmasıdır.
-
-Karar ağaçları rastgele eğitim örnekleri ve özellik alt
-kümeleri kullanılarak oluşturulur.
-
-Ağaçların sınıf olasılıkları ortalanarak tahmin yapılır.
-
-$$P(ATTACK)=\frac{1}{N}\sum_{i=1}^{N}P_i(ATTACK)$$
-
-Kullanılan model:
-
-```python
-RandomForestClassifier(
-    n_estimators=100,
-    max_depth=15,
-    random_state=42,
-    n_jobs=-1
-)
-```
-
-| Parametre | Açıklama |
-|---|---|
-| n_estimators=100 | 100 karar ağacı oluşturur |
-| max_depth=15 | Her ağacın maksimum derinliğini sınırlar |
-| random_state=42 | Deneylerin tekrarlanabilirliğini sağlar |
-| n_jobs=-1 | Kullanılabilir işlemci kaynaklarından yararlanır |
-
-### 8.4. Karar Eşiği
-
-ML tahmin fonksiyonunda 0,5 karar eşiği kullanılmaktadır.
-
-```text
-Saldırı olasılığı >= 0.5 : ATTACK
-Saldırı olasılığı < 0.5  : NORMAL
-```
-
-0,5 temel ikili sınıflandırma eşiği olarak kullanılmıştır.
-Farklı karar eşikleri için optimizasyon yapılmamıştır.
-
----
-
-## 9. Performans Metrikleri
-
-İlgili dosya: `src/evaluation.py`
-
-Projede ATTACK pozitif sınıf olarak belirlenmiştir.
-
-### 9.1. Confusion Matrix
-
-| Gerçek / Tahmin | NORMAL | ATTACK |
+| Model | Çalışma Mantığı | Parametreler |
 |---|---|---|
-| NORMAL | TN | FP |
-| ATTACK | FN | TP |
+| Logistic Regression | Matematiksel skor ve olasılık hesaplar. | max_iter=1000 |
+| Decision Tree | Özellikleri eşik değerlerine göre ayırır. | max_depth=15 |
+| Random Forest | Birden fazla karar ağacının sonuçlarını birleştirir. | n_estimators=100, max_depth=15, n_jobs=-1 |
 
-- TP: Saldırının doğru tespit edilmesi
-- TN: Normal kaydın doğru tespit edilmesi
-- FP: Normal kaydın yanlışlıkla saldırı olarak değerlendirilmesi
-- FN: Saldırı kaydının yanlışlıkla normal olarak değerlendirilmesi
+Tüm modellerde `random_state=42` kullanılmıştır.
 
-### 9.2. Accuracy
+Modeller 140.272 eğitim kaydı ve altı giriş özelliğiyle
+eğitilmiştir.
 
-Toplam doğru tahmin oranıdır.
+### Model Tahmini
 
-$$Accuracy=\frac{TP+TN}{TP+TN+FP+FN}$$
+Modelin sınıf kararı `predict()` fonksiyonu ile belirlenir.
 
-### 9.3. Precision
+```python
+model.predict(row)
+```
 
-Saldırı olarak tahmin edilen kayıtların ne kadarının
-gerçekten saldırı olduğunu gösterir.
+Saldırı olasılığı ise `predict_proba()` fonksiyonu ile hesaplanır.
 
-$$Precision=\frac{TP}{TP+FP}$$
+```python
+model.predict_proba(row)
+```
 
-### 9.4. Recall
+Tekil tahmin ve toplu tahmin işlemlerinde aynı karar yöntemi
+kullanılmaktadır. Böylece eşit sınıf olasılığı oluştuğunda
+iki işlem arasında farklı karar verilmesi önlenmiştir.
 
-Gerçek saldırıların ne kadarının tespit edildiğini gösterir.
-
-$$Recall=\frac{TP}{TP+FN}$$
-
-### 9.5. F1-Score
-
-Precision ve Recall değerlerinin harmonik ortalamasıdır.
-
-$$F1=2\times\frac{Precision\times Recall}{Precision+Recall}$$
-
-Confusion Matrix değerleriyle de hesaplanabilir.
-
-$$F1=\frac{2TP}{2TP+FP+FN}$$
-
-Model seçiminde temel ölçüt olarak F1 skoru kullanılmıştır.
-
-### 9.6. False Positive Rate (FPR)
-
-Normal kayıtların ne kadarının yanlışlıkla saldırı olarak
-değerlendirildiğini gösterir.
-
-$$FPR=\frac{FP}{FP+TN}$$
-
-### 9.7. Gerçek Verilerle Metrik Hesaplaması
-
-Random Forest modelinin test kayıtları:
-
-| Değer | Sonuç |
-|---|---:|
-| TP | 44.620 |
-| TN | 25.107 |
-| FP | 11.893 |
-| FN | 712 |
-| Toplam | 82.332 |
-
-| Metrik | Hesaplama | Sonuç |
-|---|---|---:|
-| Accuracy | (44620 + 25107) / 82332 | %84,69 |
-| Precision | 44620 / (44620 + 11893) | %78,96 |
-| Recall | 44620 / (44620 + 712) | %98,43 |
-| F1 | (2 × 44620) / (2 × 44620 + 11893 + 712) | %87,62 |
-| FPR | 11893 / (11893 + 25107) | %32,14 |
-
----
-
-## 10. Model Eğitimi ve Validation Sonuçları
-
-Üç model 140.272 eğitim kaydı ve altı giriş özelliği
-kullanılarak eğitilmiştir.
-
-35.069 validation kaydı üzerinde performansları
-karşılaştırılmıştır.
+### Validation Sonuçları
 
 | Model | Accuracy | Precision | Recall | F1 | FPR |
 |---|---:|---:|---:|---:|---:|
@@ -523,67 +281,111 @@ karşılaştırılmıştır.
 | Decision Tree | %94,20 | %95,16 | %96,38 | %95,77 | %10,46 |
 | Random Forest | %94,42 | %93,75 | %98,36 | %96,00 | %13,96 |
 
-![Validation F1](output/visualizations/validation_f1.png)
+![Validation Performansı](output/visualizations/validation_performans_karsilastirma.png)
 
-### FP ve FN Karşılaştırması
+### Model Seçimi
 
-| Model | Yanlış alarm (FP) | Kaçırılan saldırı (FN) |
+| Model | Yanlış Alarm (FP) | Kaçırılan Saldırı (FN) |
 |---|---:|---:|
 | Logistic Regression | 2.218 | 2.822 |
 | Decision Tree | 1.171 | 863 |
 | Random Forest | 1.564 | 392 |
 
-### Model Seçimi
+Model seçiminde öncelikle F1, eşitlik durumunda Recall ve
+ardından FPR dikkate alınmıştır.
 
-Model seçiminde aşağıdaki sıralama kullanılmıştır:
+Random Forest, %96,00 F1 ve %98,36 Recall elde ettiği için
+hibrit sisteme entegre edilmiştir.
 
-1. En yüksek F1 skoru
-2. F1 eşitse en yüksek Recall
-3. Recall eşitse en düşük FPR
+Model seçiminde test sonuçları kullanılmamıştır.
 
-Random Forest %96,00 F1 ve %98,36 Recall değerleriyle
-validation kümesinde seçilen model olmuştur.
+Eğitilen model Joblib ile kaydedilmiştir.
 
-Model seçimi sırasında test sonuçları kullanılmamıştır.
+- Seçilen model: Random Forest
+- Model boyutu: Yaklaşık 3,2 MB
+- Son eğitim, deney ve kayıt süresi: 7,60 saniye
+
+İşlem süresi kullanılan donanıma göre değişebilir.
 
 ---
 
-## 11. Overfitting Kontrolü
+## 8. Performans Metrikleri
 
-İlgili dosya: `src/explain.py`
+`src/evaluation.py` dosyasında aşağıdaki metrikler
+hesaplanmaktadır.
 
-Overfitting, modelin eğitim verilerini fazla öğrenmesi ve yeni
-veriler üzerindeki genelleme performansının düşmesi durumudur.
+### Confusion Matrix
 
-Train ve validation F1 skorları karşılaştırılarak
-overfitting kontrolü yapılmıştır.
+| Gerçek / Tahmin | NORMAL | ATTACK |
+|---|---|---|
+| NORMAL | TN | FP |
+| ATTACK | FN | TP |
 
-$$Gap=F1_{train}-F1_{validation}$$
+- TN: Doğru normal tahmini
+- TP: Doğru saldırı tahmini
+- FP: Normal kayda saldırı denilmesi
+- FN: Saldırı kaydına normal denilmesi
 
-| Model | Train F1 | Validation F1 | Fark (yüzde puan) |
+### Metrik Formülleri
+
+| Metrik | Formül | Anlamı |
+|---|---|---|
+| Accuracy | (TP + TN) / (TP + TN + FP + FN) | Doğru tahmin oranı |
+| Precision | TP / (TP + FP) | Saldırı tahminlerinin doğruluğu |
+| Recall | TP / (TP + FN) | Saldırı yakalama oranı |
+| F1 | 2TP / (2TP + FP + FN) | Precision ve Recall dengesi |
+| FPR | FP / (FP + TN) | Yanlış alarm oranı |
+
+### Classification Report
+
+Nihai değerlendirmede NORMAL ve ATTACK sınıfları için ayrı
+performans raporları oluşturulmaktadır.
+
+```python
+classification_report(
+    y_true,
+    y_pred,
+    output_dict=True
+)
+```
+
+Raporda Precision, Recall, F1 ve Support değerleri bulunur.
+
+Support, ilgili sınıfa ait gerçek kayıt sayısını ifade eder.
+
+Raporlar `output/metrics.json` dosyasına kaydedilir ve
+arayüz üzerinden görüntülenebilir.
+
+---
+
+## 9. Model Deneyleri
+
+### Overfitting Kontrolü
+
+Modellerin train ve validation F1 değerleri karşılaştırılmıştır.
+
+$$Fark=F1_{train}-F1_{validation}$$
+
+| Model | Train F1 | Validation F1 | Fark (Yüzde Puan) |
 |---|---:|---:|---:|
 | Logistic Regression | %89,16 | %89,31 | -0,15 |
 | Decision Tree | %96,14 | %95,77 | 0,37 |
 | Random Forest | %96,27 | %96,00 | 0,27 |
 
-Eğitim ve validation sonuçları arasındaki farkların düşük
-olması, ilgili veri bölünmesinde belirgin bir overfitting
-gözlenmediğini desteklemektedir.
+![Overfitting Kontrolü](output/visualizations/overfitting_karsilastirma.png)
 
-Logistic Regression modelindeki negatif fark, validation
-performansının eğitim performansından biraz daha yüksek
-olduğunu göstermektedir.
+Farkların düşük olması bu veri bölünmesinde belirgin bir
+overfitting gözlenmediğini desteklemektedir.
 
-[Overfitting karşılaştırma grafiği](output/visualizations/overfitting_karsilastirma.png)
+Logistic Regression farkının negatif olması validation
+performansının train performansından biraz yüksek
+olmasından kaynaklanmaktadır.
 
----
+### Decision Tree Maksimum Derinlik Deneyi
 
-## 12. Maksimum Derinlik Deneyi
+Sekiz farklı maksimum derinlik ayarı denenmiştir.
 
-Decision Tree modelinde sekiz farklı maksimum derinlik
-değeri denenmiştir.
-
-| Max Depth | Train F1 | Validation F1 | Fark (yüzde puan) |
+| Max Depth | Train F1 | Validation F1 | Fark (Yüzde Puan) |
 |---|---:|---:|---:|
 | 2 | %94,45 | %94,57 | -0,12 |
 | 4 | %94,73 | %94,83 | -0,10 |
@@ -594,61 +396,24 @@ değeri denenmiştir.
 | 20 | %97,03 | %95,81 | 1,22 |
 | None | %99,20 | %95,56 | 3,64 |
 
-![Derinlik deneyi](output/visualizations/derinlik_deneyi.png)
+![Derinlik Deneyi](output/visualizations/derinlik_deneyi.png)
 
-20 derinliği, 15 derinliğine göre validation F1 skorunu
-yalnızca 0,04 yüzde puan artırmıştır.
+Derinlik arttıkça eğitim performansı yükselmiştir.
+Ancak yüksek derinliklerde train ve validation arasındaki
+fark büyümüştür.
 
-Buna karşılık train ve validation arasındaki fark
-0,37'den 1,22 yüzde puana yükselmiştir.
-
-Bu nedenle performans ve overfitting arasında daha dengeli
-olan 15 derinliği tercih edilmiştir.
-
-Sınırsız derinlikte train F1 skoru %99,20'ye çıkmasına
-rağmen validation performansı düşmüştür.
+Validation performansı ve overfitting riski birlikte
+değerlendirilerek `max_depth=15` tercih edilmiştir.
 
 ---
 
-## 13. Model Kaydetme ve Yükleme
+## 10. Açıklanabilir Yapay Zekâ (XAI)
 
-Eğitilmiş modeller Joblib kullanılarak kaydedilmiştir.
+`src/explain.py` dosyasında modellerin kararları incelenmiştir.
 
-```python
-joblib.dump(...)
-joblib.load(...)
-```
+### Random Forest Feature Importance
 
-| Dosya | İçerik |
-|---|---|
-| best_model.joblib | Seçilen model ve ön işleme pipeline'ı |
-| all_models.joblib | Üç eğitilmiş model |
-| validation_results.json | Validation ve deney sonuçları |
-| metrics.json | Nihai değerlendirme sonuçları |
-
-Son eğitim çalıştırmasında:
-
-- Seçilen model: Random Forest
-- Model boyutu: Yaklaşık 3,2 MB
-- Eğitim, deney ve kayıt süresi: 8,34 saniye
-
-Kaydedilen model sayesinde her tahmin isteğinde tekrar
-model eğitilmesine ihtiyaç duyulmamaktadır.
-
-İşlem süresi kullanılan bilgisayarın donanımına göre değişebilir.
-
----
-
-## 14. Açıklanabilir Yapay Zekâ (XAI)
-
-XAI (Explainable Artificial Intelligence), modelin verdiği
-kararların anlaşılmasını sağlayan yöntemleri ifade etmektedir.
-
-### 14.1. Feature Importance
-
-Random Forest modelinin özellik önem değerleri hesaplanmıştır.
-
-| Özellik | Önem oranı |
+| Özellik | Önem Oranı |
 |---|---:|
 | sttl | %47,25 |
 | dur | %17,32 |
@@ -659,133 +424,32 @@ Random Forest modelinin özellik önem değerleri hesaplanmıştır.
 
 ![Feature Importance](output/visualizations/feature_importance.png)
 
-Modelde en yüksek önem değerine sahip özellik sttl olmuştur.
+Random Forest modelinde en yüksek önem değerine sahip
+özellik sttl olmuştur.
 
-Bu sonuç sttl özelliğinin model tarafından yapılan bölmelerde
-önemli olduğunu göstermektedir. Tek başına saldırının nedeni
-olduğunu kanıtlamamaktadır.
+Bu sonuç sttl'nin model kararlarında önemli olduğunu gösterir.
+Tek başına saldırının nedeni olduğunu göstermez.
 
-### 14.2. Decision Tree Karar Yolu
+### Diğer XAI Çalışmaları
 
-Karar ağacının tek bir kayıt için hangi özellikleri ve eşik
-değerlerini kontrol ettiği incelenmiştir.
+- Decision Tree karar yolunun incelenmesi
+- Logistic Regression özellik katkılarının hesaplanması
+- Yanlış pozitif ve yanlış negatif kayıtların incelenmesi
 
-- [NORMAL kayıt karar yolu](output/visualizations/karar_yolu_NORMAL.csv)
-- [ATTACK kayıt karar yolu](output/visualizations/karar_yolu_ATTACK.csv)
+<details>
+<summary>Ayrıntılı XAI tabloları</summary>
 
-### 14.3. Logistic Regression Özellik Katkıları
+- [NORMAL karar yolu](output/visualizations/karar_yolu_NORMAL.csv)
+- [ATTACK karar yolu](output/visualizations/karar_yolu_ATTACK.csv)
+- [NORMAL Logistic Regression katkıları](output/visualizations/logistic_katki_NORMAL.csv)
+- [ATTACK Logistic Regression katkıları](output/visualizations/logistic_katki_ATTACK.csv)
+- [FP ve FN kayıtları](output/visualizations/fp_fn_ornekleri.csv)
 
-Özelliklerin karar skoruna katkısı, model katsayısı ve
-ölçeklendirilmiş özellik değerinin çarpılmasıyla hesaplanmıştır.
-
-$$Katki_i=w_i\times x_i$$
-
-Pozitif değer saldırı yönünde, negatif değer normal sınıf
-yönünde katkı sağlamaktadır.
-
-- [NORMAL kayıt özellik katkıları](output/visualizations/logistic_katki_NORMAL.csv)
-- [ATTACK kayıt özellik katkıları](output/visualizations/logistic_katki_ATTACK.csv)
-
-### 14.4. False Positive ve False Negative Analizi
-
-ML modellerinin yanlış tahmin ettiği örnek kayıtlar bulunmuş
-ve bu kayıtların altı özelliği incelenmiştir.
-
-[Yanlış tahmin edilen kayıtlar](output/visualizations/fp_fn_ornekleri.csv)
+</details>
 
 ---
 
-## 15. Hibrit Sistemin Çalışma Mantığı
-
-İlgili dosyalar:
-
-- `src/rules.py`
-- `src/models.py`
-- `src/hybrid.py`
-- `src/rule_hybrid_predictions.py`
-- `src/api.py`
-
-Hibrit sistemde aynı ağ bağlantısı iki farklı yöntem
-tarafından incelenmektedir.
-
-Kural tabanlı sistem R1 kuralına göre karar verir.
-Makine öğrenmesi sistemi ise daha önce eğitim verilerinden
-öğrendiği ilişkiler üzerinden karar verir.
-
-İki sistemin kararları hibrit motor içerisinde birleştirilir.
-
-### 15.1. Sistem Mimarisi
-
-```mermaid
-flowchart TD
-    A[Ağ bağlantısı] --> B[Altı giriş özelliği]
-    B --> C[Kural tabanlı sistem - R1]
-    B --> D[ML ön işleme]
-    D --> E[Random Forest]
-    C --> F[Kural kararı]
-    E --> G[ML kararı]
-    F --> H[Hibrit karar motoru]
-    G --> H
-    H --> I[OR veya AND]
-    I --> J[NORMAL veya ATTACK]
-```
-
-### 15.2. Hybrid OR
-
-İki sistemden en az biri ATTACK kararı verirse hibrit
-sonuç ATTACK olur.
-
-$$Hybrid_{OR}=Rule\lor ML$$
-
-İkili değerlerle eşdeğer formülü:
-
-$$Hybrid_{OR}=\max(Rule,ML)$$
-
-Kodda kullanılan işlem:
-
-```python
-np.logical_or(rule_preds, ml_preds).astype(int)
-```
-
-Bu yöntemin amacı saldırı kaçırma sayısını azaltmaktır.
-
-Canlı tahmin sisteminde OR mantığı kullanılmaktadır.
-
-### 15.3. Hybrid AND
-
-Her iki sistem de ATTACK kararı verirse hibrit sonuç
-ATTACK olur.
-
-$$Hybrid_{AND}=Rule\land ML$$
-
-İkili değerlerle eşdeğer formülü:
-
-$$Hybrid_{AND}=Rule\times ML$$
-
-Kodda kullanılan işlem:
-
-```python
-np.logical_and(rule_preds, ml_preds).astype(int)
-```
-
-Bu yöntemin amacı yanlış alarm sayısını azaltmaktır.
-
-### 15.4. Hibrit Karar Tablosu
-
-| Kural | ML | Hybrid OR | Hybrid AND |
-|---|---|---|---|
-| NORMAL | NORMAL | NORMAL | NORMAL |
-| NORMAL | ATTACK | ATTACK | NORMAL |
-| ATTACK | NORMAL | ATTACK | NORMAL |
-| ATTACK | ATTACK | ATTACK | ATTACK |
-
-Örneğin kural sistemi NORMAL, ML sistemi ATTACK kararı
-verirse OR yöntemi saldırıyı tespit eder.
-
-AND yönteminde ise iki sistem de saldırı demediği için
-sonuç NORMAL olur.
-
-### 15.5. Hibrit Validation Sonuçları
+## 11. Hibrit Validation Sonuçları
 
 | Yaklaşım | Accuracy | Precision | Recall | F1 | FPR |
 |---|---:|---:|---:|---:|---:|
@@ -794,8 +458,6 @@ sonuç NORMAL olur.
 | Hybrid OR | %93,86 | %92,63 | %98,84 | %95,63 | %16,76 |
 | Hybrid AND | %74,52 | %97,56 | %64,16 | %77,41 | %3,42 |
 
-![Hibrit validation karşılaştırması](output/visualizations/hibrit_validation_performans_karsilastirma.png)
-
 | Yaklaşım | FP | FN |
 |---|---:|---:|
 | Rule-Based | 696 | 8.439 |
@@ -803,20 +465,17 @@ sonuç NORMAL olur.
 | Hybrid OR | 1.877 | 277 |
 | Hybrid AND | 383 | 8.554 |
 
-Hybrid OR en az saldırı kaçıran yaklaşım olmuştur.
+![Hibrit Validation Karşılaştırması](output/visualizations/hibrit_validation_performans_karsilastirma.png)
 
-Hybrid AND en az yanlış alarm üreten yaklaşım olmuştur.
+Hybrid OR saldırı kaçırma sayısını azaltırken Hybrid AND
+yanlış alarm sayısını azaltmıştır.
 
 ---
 
-## 16. Nihai Test Sonuçları
+## 12. Nihai Test Sonuçları
 
-İlgili dosya: `src/final_evaluation.py`
-
-Model eğitiminde kullanılmamış 82.332 test kaydı üzerinde
-altı farklı yaklaşım karşılaştırılmıştır.
-
-### 16.1. Performans Tablosu
+Eğitimde kullanılmayan 82.332 test kaydı üzerinde altı
+farklı yaklaşım değerlendirilmiştir.
 
 | Yaklaşım | Accuracy | Precision | Recall | F1 | FPR |
 |---|---:|---:|---:|---:|---:|
@@ -827,9 +486,9 @@ altı farklı yaklaşım karşılaştırılmıştır.
 | Hybrid OR | %81,83 | %75,66 | %98,78 | %85,69 | %38,95 |
 | Hybrid AND | %77,62 | %91,73 | %65,24 | %76,25 | %7,21 |
 
-![Nihai test sonuçları](output/visualizations/test_performans_karsilastirma.png)
+![Test Performans Karşılaştırması](output/visualizations/test_performans_karsilastirma.png)
 
-### 16.2. Confusion Matrix Sonuçları
+### Confusion Matrix Sonuçları
 
 | Yaklaşım | TN | FP | FN | TP |
 |---|---:|---:|---:|---:|
@@ -840,11 +499,10 @@ altı farklı yaklaşım karşılaştırılmıştır.
 | Hybrid OR | 22.590 | 14.410 | 551 | 44.781 |
 | Hybrid AND | 34.334 | 2.666 | 15.759 | 29.573 |
 
-### Random Forest Confusion Matrix
-
 ![Random Forest Confusion Matrix](output/visualizations/test_cm_random_forest.png)
 
-Diğer Confusion Matrix görselleri:
+<details>
+<summary>Diğer Confusion Matrix görselleri</summary>
 
 - [Rule-Based](output/visualizations/test_cm_rule-based.png)
 - [Logistic Regression](output/visualizations/test_cm_logistic_regression.png)
@@ -852,115 +510,128 @@ Diğer Confusion Matrix görselleri:
 - [Hybrid OR](output/visualizations/test_cm_hybrid_or.png)
 - [Hybrid AND](output/visualizations/test_cm_hybrid_and.png)
 
-### 16.3. En Başarılı Yaklaşımlar
+</details>
 
-| Metrik | En başarılı yaklaşım | Sonuç |
+### Sonuçların Karşılaştırılması
+
+| Kriter | En Başarılı Yaklaşım | Sonuç |
 |---|---|---:|
 | Accuracy | Decision Tree | %87,84 |
 | Precision | Hybrid AND | %91,73 |
 | Recall | Hybrid OR | %98,78 |
 | F1 | Decision Tree | %89,75 |
 | En düşük FPR | Hybrid AND | %7,21 |
-| En düşük FN | Hybrid OR | 551 |
+| En az kaçırılan saldırı | Hybrid OR | 551 |
 
-Random Forest validation kümesinde en yüksek F1 skorunu
-elde ettiği için seçilmiştir.
+Hybrid OR, Random Forest modeline göre 161 ek saldırıyı
+yakalamış ancak 2.517 ek yanlış alarm üretmiştir.
 
-Decision Tree test kümesinde daha yüksek F1 elde etmiştir.
-Ancak test sonuçlarına göre geriye dönük model seçimi
-yapılmamıştır.
+Hybrid AND yanlış alarm sayısını azaltmış fakat daha fazla
+saldırının kaçırılmasına neden olmuştur.
 
-### 16.4. Hibrit Sistemin Değerlendirilmesi
+Decision Tree test kümesinde en yüksek F1 değerini elde etmiştir.
+Ancak Random Forest validation sonuçlarına göre seçildiği için
+test sonuçlarına bakılarak model seçimi değiştirilmemiştir.
 
-| Yaklaşım | Recall | FPR | FP | FN |
+---
+
+## 13. Veri Analizi ve Raporlama
+
+`src/reports.py` dosyasında etiketli veri setleri için
+raporlama fonksiyonları oluşturulmuştur.
+
+| Fonksiyon | Görevi |
+|---|---|
+| validate_report_data() | Gerekli sütun ve etiket kontrolü |
+| load_uploaded_csv() | Yüklenen CSV dosyasını doğrulama |
+| filter_traffic() | Kayıtları filtreleme |
+| dashboard_metrics() | Toplam, normal ve saldırı sayılarını hesaplama |
+| protocol_attack_summary() | Protokol bazlı saldırı analizi |
+| attack_category_summary() | Saldırı kategorilerinin dağılımı |
+| build_analysis_summary() | Genel analiz raporu hazırlama |
+| with_metadata() | Rapora tarih ve veri kaynağı ekleme |
+| dataframe_to_csv_bytes() | CSV indirme çıktısı oluşturma |
+
+### Protokol Bazlı Örnek Analiz
+
+Orijinal 175.341 kayıtlık eğitim CSV dosyasından elde
+edilen örnek sonuçlar:
+
+| Protokol | Toplam | ATTACK | NORMAL | Saldırı Oranı |
 |---|---:|---:|---:|---:|
-| Random Forest | %98,43 | %32,14 | 11.893 | 712 |
-| Hybrid OR | %98,78 | %38,95 | 14.410 | 551 |
-| Hybrid AND | %65,24 | %7,21 | 2.666 | 15.759 |
+| tcp | 79.946 | 40.825 | 39.121 | %51,07 |
+| udp | 63.283 | 49.361 | 13.922 | %78,00 |
+| unas | 12.084 | 12.084 | 0 | %100 |
+| arp | 2.859 | 0 | 2.859 | %0 |
+| ospf | 2.595 | 2.531 | 64 | %97,53 |
 
-Hybrid OR, Random Forest'a göre 161 ek saldırıyı
-tespit etmiş fakat 2.517 ek yanlış alarm üretmiştir.
+Saldırı oranı aşağıdaki formülle hesaplanmaktadır:
 
-Hybrid AND yanlış alarm sayısını önemli ölçüde azaltmış
-ancak daha fazla saldırının kaçırılmasına neden olmuştur.
+$$Saldırı\ Oranı=\frac{Saldırı\ Sayısı}{Toplam\ Kayıt}\times100$$
 
-Bu sonuçlar hibrit sistemin her performans metriğinde
-daha başarılı olmadığını göstermektedir.
+CSV yükleme sırasında:
 
-Saldırı yakalama ve yanlış alarm oranları, güvenlik
-sisteminin kullanım amacına göre birlikte değerlendirilmelidir.
+- Dosya uzantısı kontrol edilir.
+- Dosya boyutu kontrol edilir (en fazla 50 MiB).
+- Gerekli sütunlar kontrol edilir.
+- Sınıf etiketlerinin 0 veya 1 olması kontrol edilir.
+- Boş dosyalar reddedilir.
 
----
+Yüklenen veriler yalnızca raporlama amacıyla kullanılır.
+Model eğitimine dahil edilmez.
 
-## 17. API
+Protokol ve servis bilgileri raporlamada kullanılır;
+ML modelinin altı giriş özelliği değiştirilmemiştir.
 
-İlgili dosya: `src/api.py`
-
-FastAPI kullanılarak kullanıcı arayüzü ile saldırı tespit
-sistemi arasında iletişim kurulmuştur.
-
-| Metot | Endpoint | Görevi |
-|---|---|---|
-| POST | /api/predict | Ağ bağlantısını analiz eder |
-| GET | /api/model-stats | Model istatistiklerini döndürür |
-
-### Örnek API Girdisi
-
-```json
-{
-    "dur": 0.00001,
-    "sbytes": 200,
-    "dbytes": 0,
-    "spkts": 2,
-    "dpkts": 0,
-    "sttl": 254
-}
-```
-
-API tarafından döndürülen bilgiler:
-
-- rule_prediction: Kural tabanlı sistemin kararı
-- ml_prediction: Makine öğrenmesi modelinin kararı
-- ml_probability: ML saldırı olasılığı
-- hybrid_decision: Hibrit sistemin kararı
-- reason: Kararın nedeni
-
-Eksik özellik, yanlış veri tipi ve negatif değer kontrolleri
-yapılmaktadır.
-
-STTL değeri 0 ile 255 arasında olmalıdır.
+CSV raporlarında Türkçe karakter desteği için UTF-8 BOM
+kullanılmıştır. Formül olarak yorumlanabilecek metin
+hücrelerine karşı ek kontrol uygulanmıştır.
 
 ---
 
-## 18. Kullanıcı Arayüzü
+## 14. API ve Kullanıcı Arayüzü
 
-İlgili dosya: `src/arayuz.py`
-
-Streamlit kullanılarak sade ve anlaşılır bir kullanıcı
+FastAPI ile tahmin işlemleri, Streamlit ile kullanıcı
 arayüzü geliştirilmiştir.
 
-Arayüz beş bölümden oluşmaktadır.
+```mermaid
+flowchart LR
+    A[Kullanıcı] --> B[Streamlit Arayüzü]
+    B --> C[FastAPI]
+    C --> D[ML Modeli]
+    C --> E[Kural Tabanlı Sistem]
+    D --> F[Hibrit Motor]
+    E --> F
+    F --> C
+    C --> B
+```
+
+### API
+
+| Metot | Adres | Görev |
+|---|---|---|
+| POST | /api/predict | Ağ bağlantısı tahmini |
+| GET | /api/model-stats | Model istatistikleri |
+
+API; kural kararı, ML kararı, saldırı olasılığı,
+hibrit karar ve karar nedenini döndürür.
+
+### Arayüz Bölümleri
 
 | Menü | İçerik |
 |---|---|
-| Saldırı Tespiti | Altı özellik ile canlı tahmin, kural ve ML kararları |
-| Veri Seti ve Ön İşleme | Veri dağılımı, özellikler, eksik değer ve medyan tabloları |
-| Model Performansları | Validation ve test sonuçları, Confusion Matrix ve metrik formülleri |
-| Model Deneyleri ve XAI | Overfitting, derinlik deneyi, Feature Importance, karar yolları ve hata analizi |
-| Kural ve Hibrit Sistem | R1/R2 karşılaştırması, sistem mimarisi ve OR/AND karar mantığı |
+| Saldırı Tespiti | Tekil ağ bağlantısı analizi |
+| Veri Seti ve Ön İşleme | Veri dağılımı, filtreleme, CSV yükleme ve raporlama |
+| Model Performansları | Validation, test, Confusion Matrix ve Classification Report |
+| Model Deneyleri ve XAI | Overfitting, derinlik, özellik önemi ve hata analizi |
+| Kural ve Hibrit Sistem | R1/R2 kuralları ve OR/AND çalışma mantığı |
 
-Arayüzde birbirini tekrar eden grafikler azaltılmıştır.
+Arayüzde gereksiz grafik tekrarları azaltılmıştır.
+Ayrıntılı tablolar açılır bölümlerde gösterilmektedir.
 
-Model deneyleri açılır menü üzerinden seçilebilmektedir.
-Ayrıntılı tablolar gerektiğinde açılabilen bölümlerde
-gösterilmektedir.
+### Örnek Tahmin Kayıtları
 
-Kullanıcı ağ bağlantısına ait altı özelliği girerek
-canlı saldırı tahmini yapabilmektedir.
-
-### Demo Girdileri
-
-| Özellik | ATTACK örneği | NORMAL örneği |
+| Özellik | ATTACK Örneği | NORMAL Örneği |
 |---|---:|---:|
 | dur | 0,00001 | 0,12 |
 | sbytes | 200 | 258 |
@@ -968,129 +639,91 @@ canlı saldırı tahmini yapabilmektedir.
 | spkts | 2 | 6 |
 | dpkts | 0 | 4 |
 | sttl | 254 | 31 |
-
-### Demo Sonuçları
-
-| Sistem | ATTACK örneği | NORMAL örneği |
-|---|---|---|
-| Kural kararı | ATTACK | NORMAL |
-| ML kararı | ATTACK | NORMAL |
-| ML saldırı olasılığı | %99,97 | %2,00 |
-| Hibrit karar | ATTACK | NORMAL |
-| Demo durumu | Başarılı | Başarılı |
+| Beklenen hibrit karar | ATTACK | NORMAL |
 
 ---
 
-## 19. Yazılım Testleri
+## 15. Yazılım Testleri
 
-Pytest kullanılarak makine öğrenmesi, kural tabanlı sistem,
+Pytest kullanılarak ML, raporlama, kural tabanlı sistem,
 hibrit sistem ve API testleri gerçekleştirilmiştir.
 
-### 19.1. ML Testleri
-
-İlgili dosya: `tests/test_ml.py`
-
-| Test | Beklenen sonuç | Gerçekleşen |
-|---|---|---|
-| Veri sızıntısı | Yasak sütunların engellenmesi | PASSED |
-| Veri ön işleme | Eksik değer kalmaması | PASSED |
-| Üç modelin eğitimi | Modellerin tahmin üretebilmesi | PASSED |
-| Metrik hesaplama | Bilinen değerlerin doğru hesaplanması | PASSED |
-| FP/FN analizi | Hatalı kayıtların bulunması | PASSED |
-| Model kaydetme | Aynı tahminin tekrar üretilmesi | PASSED |
-| Geçersiz kayıt | ValueError oluşması | PASSED |
-| Tekrarlanan özellik | ValueError oluşması | PASSED |
-| Geçersiz STTL | 255 üzerindeki değerlerin reddedilmesi | PASSED |
-| Geçersiz sınıf | ValueError oluşması | PASSED |
-| Veri/etiket uzunluğu | Farklı uzunlukların reddedilmesi | PASSED |
-| Negatif örnek sayısı | ValueError oluşması | PASSED |
-
-### 19.2. Kural, Hibrit ve API Testleri
-
-İlgili dosya: `tests/test_rules_api.py`
-
-| Test | Beklenen sonuç | Gerçekleşen |
-|---|---|---|
-| R1 kuralı | ATTACK ve R1 nedeni | PASSED |
-| Normal kayıt | NORMAL kararı | PASSED |
-| OR ve AND | Doğru mantıksal karar | PASSED |
-| Sadece ML saldırı diyor | Hibrit ATTACK kararı | PASSED |
-| Geçersiz API değeri | HTTP 422 | PASSED |
-| Eksik API alanı | HTTP 422 | PASSED |
-| Veri okuma | Özellik ve etiketlerin ayrılması | PASSED |
-| Yanlış veri tipi | HTTP 422 | PASSED |
-| API tahmini | HTTP 200 ve kararların dönmesi | PASSED |
-
-### 19.3. Genel Test Sonuçları
-
-| Test grubu | Toplam | Başarılı | Başarısız |
+| Test Dosyası | Test Sayısı | Başarılı | Başarısız |
 |---|---:|---:|---:|
-| ML | 12 | 12 | 0 |
-| Kural, hibrit ve API | 9 | 9 | 0 |
-| **Toplam** | **21** | **21** | **0** |
+| test_ml.py | 15 | 15 | 0 |
+| test_reports.py | 6 | 6 | 0 |
+| test_rules_api.py | 9 | 9 | 0 |
+| **Toplam** | **30** | **30** | **0** |
+
+Son test sonucu:
 
 ```text
-21 passed, 1 warning in 3.08s
+30 passed, 1 warning in 2.51s
 ```
 
-Yazılım testlerinin başarı oranı %100'dür.
+### Test Edilen Başlıca İşlemler
 
-Bu değer makine öğrenmesi modelinin doğruluk oranı değil,
-yazılım testlerinin başarı oranıdır.
+| Alan | Kontroller |
+|---|---|
+| Veri ön işleme | Eksik değer, veri sızıntısı, tekrarlanan özellik |
+| ML modelleri | Eğitim, tahmin, kaydetme ve yükleme |
+| Performans metrikleri | Accuracy, Precision, Recall, F1, FPR |
+| Classification Report | Sınıf bazlı hesaplamalar |
+| Tahmin tutarlılığı | Tekil ve toplu tahmin kararları |
+| Girdi doğrulama | Geçersiz sınıf, STTL ve boş veri |
+| XAI | FP ve FN örneklerinin bulunması |
+| Raporlama | CSV doğrulama, filtreleme ve oran hesaplama |
+| Kural ve hibrit sistem | R1, OR ve AND kararları |
+| API | Geçerli ve geçersiz istekler |
 
-Bir kütüphane uyumluluk uyarısı alınmış ancak herhangi
-bir test başarısız olmamıştır.
+30 yazılım testinin tamamı başarılı olmuştur.
+Bir uyarı alınmış ancak başarısız test bulunmamıştır.
 
----
-
-## 20. Grafik ve Tablo Oluşturma
-
-İlgili dosya: `src/visualize_results.py`
-
-Model eğitimleri, deneyler ve test sonuçlarından otomatik
-olarak grafik ve tablolar oluşturulmaktadır.
-
-| Çıktı türü | Sayı |
-|---|---:|
-| PNG grafik ve tablo görseli | 71 |
-| CSV tablosu | 18 |
-| Toplam | 89 |
-
-README içerisinde yalnızca temel grafiklere yer verilmiştir.
-
-Streamlit arayüzünde önemli grafikler ve karşılaştırma tabloları
-gösterilmektedir.
-
-Diğer deney çıktılarına output/visualizations klasöründen
-ulaşılabilmektedir.
-
-- [Tüm grafikler ve tablolar](output/visualizations/)
-- [Nihai test sonuçları](output/visualizations/test_metrikleri.csv)
-- [Validation sonuçları](output/visualizations/validation_metrikleri.csv)
-- [Hibrit validation sonuçları](output/visualizations/hibrit_validation_metrikleri.csv)
-- [Derinlik deneyi](output/visualizations/derinlik_deneyi_tablosu.csv)
-- [Metrik formülleri](output/visualizations/metrik_formulleri.csv)
+Bu sonuç modelin %100 doğruluğa sahip olduğunu değil,
+test edilen yazılım senaryolarının başarılı olduğunu gösterir.
 
 ---
 
-## 21. Proje Dosya Yapısı
+## 16. Kullanılan Teknolojiler
+
+| Teknoloji | Kullanım Amacı |
+|---|---|
+| Python | Programlama |
+| Pandas | Veri analizi |
+| NumPy | Sayısal ve mantıksal işlemler |
+| Scikit-learn | Makine öğrenmesi |
+| Matplotlib | Grafik oluşturma |
+| Joblib | Model kaydetme ve yükleme |
+| FastAPI | REST API |
+| Uvicorn | API sunucusu |
+| Streamlit | Kullanıcı arayüzü |
+| Requests | API istekleri |
+| Pytest | Yazılım testleri |
+| Git ve GitHub | Sürüm kontrolü |
+
+---
+
+## 17. Proje Dosya Yapısı
 
 ```text
 hibrit-network-ids/
-|
+│
 ├── data/
+│   ├── UNSW_NB15_training-set.csv
+│   └── UNSW_NB15_testing-set.csv
+│
 ├── docs/
 │   └── ml_notlari.md
-|
+│
 ├── output/
 │   ├── best_model.joblib
 │   ├── all_models.joblib
-│   ├── validation_results.json
 │   ├── metrics.json
+│   ├── validation_results.json
 │   ├── test_comparison.csv
 │   ├── rule_hybrid_test_predictions.csv
 │   └── visualizations/
-|
+│
 ├── src/
 │   ├── __init__.py
 │   ├── api.py
@@ -1104,16 +737,18 @@ hibrit-network-ids/
 │   ├── hybrid.py
 │   ├── models.py
 │   ├── preprocessing.py
+│   ├── reports.py
 │   ├── rule_hybrid_predictions.py
 │   ├── rules.py
 │   ├── train.py
 │   └── visualize_results.py
-|
+│
 ├── tests/
 │   ├── __init__.py
 │   ├── test_ml.py
+│   ├── test_reports.py
 │   └── test_rules_api.py
-|
+│
 ├── requirements.txt
 ├── .gitignore
 ├── .gitattributes
@@ -1125,117 +760,109 @@ hibrit-network-ids/
 | Dosya | Görevi |
 |---|---|
 | config.py | Ortak proje ayarları |
-| data_loader.py | Veri yükleme ve bölme |
+| data_loader.py | Veri okuma ve bölme |
 | eda.py | Keşifsel veri analizi |
 | rules.py | Kural tabanlı saldırı tespiti |
 | preprocessing.py | Veri ön işleme |
-| models.py | ML modelleri, eğitim ve tahmin |
+| models.py | Model eğitimi, seçimi ve tahmin |
 | evaluation.py | Performans metrikleri |
 | explain.py | XAI ve model deneyleri |
 | train.py | Model eğitim süreci |
-| hybrid.py | Hibrit karar mantığı |
+| hybrid.py | Hibrit karar mekanizması |
 | rule_hybrid_predictions.py | Kural ve hibrit tahminleri |
 | final_evaluation.py | Nihai test değerlendirmesi |
 | visualize_results.py | Grafik ve tablo oluşturma |
-| api.py | REST API |
-| arayuz.py | Streamlit kullanıcı arayüzü |
-| test_ml.py | ML testleri |
+| reports.py | Veri filtreleme ve CSV raporlama |
+| api.py | API işlemleri |
+| arayuz.py | Kullanıcı arayüzü |
+| test_ml.py | Makine öğrenmesi testleri |
+| test_reports.py | Veri raporlama testleri |
 | test_rules_api.py | Kural, hibrit ve API testleri |
 
-Bazı output dosyaları eğitim ve değerlendirme komutları
-çalıştırıldığında otomatik olarak oluşturulmaktadır.
+`deneme.py` geliştirme sırasında kullanılan yerel deneme
+dosyasıdır. Projenin çalıştırılması için gerekli değildir.
+
+Veri seti ve bazı çıktı dosyaları repository içerisinde hazır
+bulunmayabilir. Çalıştırma adımları ile çıktılar oluşturulur.
 
 ---
 
-## 22. Geliştirme Denemeleri
+## 18. Grafikler ve Çıktı Dosyaları
 
-Geliştirme sırasında yerel bilgisayarda deneme.py dosyası
-kullanılarak küçük ölçekli deneyler gerçekleştirilmiştir.
+`src/visualize_results.py` dosyası çalıştırıldığında
+grafikler ve tablolar otomatik olarak oluşturulur.
 
-- Veri seti boyutlarının kontrol edilmesi
-- Ön işleme çıktılarının incelenmesi
-- Küçük örneklerle metrik hesaplama
-- NORMAL ve ATTACK tahminleri
-- Overfitting ve maksimum derinlik deneyleri
-- Feature Importance analizi
-- FP ve FN kayıtlarının bulunması
-- Confusion Matrix çizimi
+Son çalıştırmada:
 
-deneme.py geliştirme amaçlı yerel bir dosyadır.
-Projenin çalıştırılması için gerekli değildir.
+| Çıktı Türü | Sayı |
+|---|---:|
+| PNG | 71 |
+| CSV | 18 |
+| Toplam | 89 |
+
+README içerisinde yalnızca önemli grafiklere yer verilmiştir.
+
+Diğer sonuçlar:
+
+- [Tüm grafikler ve tablolar](output/visualizations/)
+- [Validation metrikleri](output/visualizations/validation_metrikleri.csv)
+- [Test metrikleri](output/visualizations/test_metrikleri.csv)
+- [Hibrit validation metrikleri](output/visualizations/hibrit_validation_metrikleri.csv)
+- [Maksimum derinlik deneyi](output/visualizations/derinlik_deneyi_tablosu.csv)
+- [Test karşılaştırma tablosu](output/test_comparison.csv)
+- [ML çalışma notları](docs/ml_notlari.md)
 
 ---
 
-## 23. Kurulum ve Çalıştırma
+## 19. Kurulum ve Çalıştırma
 
-### 23.1. Sanal Ortam Oluşturma
+Proje Python 3.13.5 ile test edilmiştir.
+
+### 1. Sanal Ortam Oluşturma
+
+Windows PowerShell:
 
 ```powershell
 python -m venv venv
-```
-
-Windows üzerinde sanal ortamı etkinleştirme:
-
-```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-### 23.2. Kütüphanelerin Kurulması
+### 2. Kütüphaneleri Kurma
 
 ```powershell
 python -m pip install -r requirements.txt
 ```
 
-Projenin testleri Python 3.13.5 ile gerçekleştirilmiştir.
-
-### 23.3. Veri Setinin Hazırlanması
+### 3. Veri Setini Hazırlama
 
 Aşağıdaki dosyalar data klasörüne yerleştirilmelidir.
 
 ```text
-UNSW_NB15_training-set.csv
-UNSW_NB15_testing-set.csv
+data/UNSW_NB15_training-set.csv
+data/UNSW_NB15_testing-set.csv
 ```
 
-Veri seti dosyaları GitHub reposuna dahil edilmemiştir.
+Veri seti dosyaları GitHub repository'sine dahil edilmemiştir.
 
-### 23.4. Veri Analizi
+### 4. Veri Analizi, Eğitim ve Değerlendirme
+
+Komutlar proje ana klasöründe sırasıyla çalıştırılmalıdır.
 
 ```powershell
 python -m src.eda
-```
-
-### 23.5. Model Eğitimi
-
-```powershell
 python -m src.train
-```
-
-### 23.6. Kural ve Hibrit Tahminleri
-
-```powershell
 python -m src.rule_hybrid_predictions
-```
-
-### 23.7. Nihai Test Değerlendirmesi
-
-```powershell
 python -m src.final_evaluation
-```
-
-### 23.8. Grafik ve Tablo Oluşturma
-
-```powershell
 python -m src.visualize_results
 ```
 
-### 23.9. Yazılım Testleri
+### 5. Yazılım Testleri
 
 ```powershell
 python -m pytest -v
 ```
 
-### 23.10. API Başlatma
+### 6. API Başlatma
 
 Birinci terminal:
 
@@ -1251,7 +878,7 @@ Swagger dokümantasyonu:
 
 http://127.0.0.1:8000/docs
 
-### 23.11. Arayüz Başlatma
+### 7. Kullanıcı Arayüzünü Başlatma
 
 İkinci terminal:
 
@@ -1263,83 +890,86 @@ Arayüz adresi:
 
 http://localhost:8501
 
-Canlı tahmin için API ve Streamlit terminalleri aynı anda
-açık olmalıdır.
+Tahmin işlemleri için API ve Streamlit terminalleri aynı
+anda açık olmalıdır.
 
 ---
 
-## 24. Projenin Sınırlılıkları
-- Tekrarlanan kayıtların train ve validation kümelerinde bulunması,
-  validation performansının olduğundan yüksek görünmesine neden olabilir.
-- Sistem gerçek zamanlı ağ paketi toplamak yerine verilen
-  bağlantı özellikleri üzerinden tahmin yapmaktadır.
-- Modeller yalnızca UNSW-NB15 veri setinde değerlendirilmiştir.
-- Altı özellik kullanılması bazı saldırı davranışlarının
-  öğrenilememesine neden olabilir.
-- Hybrid OR daha fazla yanlış alarm üretmektedir.
-- Hybrid AND daha fazla saldırı kaçırmaktadır.
-- Test ve validation performansları arasında fark bulunmaktadır.
-- ML olasılıkları ayrıca kalibre edilmemiştir.
-- Farklı karar eşikleri için optimizasyon yapılmamıştır.
-- Farklı ağ ortamlarında aynı performans garanti edilemez.
+## 20. Ders İçeriklerinden Yararlanılan Yapılar
 
-Gelecekte farklı veri setleri, ek özellikler, yeni karar eşikleri
-ve farklı hibrit yöntemler kullanılabilir.
+CyberGuard laboratuvar föylerinde kullanılan yöntemlerden
+projenin ihtiyaçlarına uygun olarak yararlanılmıştır.
+
+| Ders İçeriği | Projede Kullanımı |
+|---|---|
+| Veri okuma ve inceleme | CSV ve Pandas işlemleri |
+| Veri filtreleme | Protokol ve servis bazlı filtreleme |
+| Veri gruplama | Saldırı kategorisi ve protokol analizi |
+| Makine öğrenmesi | Model eğitimi ve değerlendirme |
+| Classification Report | Sınıf bazlı performans analizi |
+| Streamlit | Kullanıcı arayüzü |
+| CSV raporlama | Tarihli analiz raporları ve indirme işlemleri |
 
 ---
 
-## 25. Genel Sonuç
+## 21. Projenin Sınırlılıkları
 
-Bu çalışmada kural tabanlı ve makine öğrenmesi tabanlı
-saldırı tespit yöntemleri birleştirilmiştir.
+- Yalnızca altı sayısal giriş özelliği kullanılmıştır.
+- Kategorik özellikler model eğitimine dahil edilmemiştir.
+- Eğitim ve test veri dağılımları farklıdır.
+- Tekrarlanan kayıtlar validation performansını olduğundan yüksek gösterebilir.
+- Saldırı türü değil, NORMAL veya ATTACK sınıfı tahmin edilmektedir.
+- Model olasılıkları ayrıca kalibre edilmemiştir.
+- Karar eşiği optimizasyonu yapılmamıştır.
+- Hibrit OR yanlış alarm sayısını artırabilmektedir.
+- Hibrit AND daha fazla saldırı kaçırabilmektedir.
+- Sistem gerçek zamanlı ağ trafiğini izlememektedir.
+- Farklı veri setlerinde aynı başarı oranları garanti edilemez.
 
-Validation sonuçlarında Random Forest %96,00 F1 skoru ile
-en başarılı ML modeli olarak seçilmiştir.
+---
+
+## 22. Sonuç
+
+Bu projede kural tabanlı yaklaşım ve makine öğrenmesi
+birleştirilerek hibrit bir saldırı tespit sistemi geliştirilmiştir.
+
+Validation sonuçlarına göre Random Forest modeli %96,00
+F1 skoru ile seçilmiştir.
 
 Nihai test sonuçlarında:
 
 - Decision Tree en yüksek F1 skorunu elde etmiştir: %89,75.
 - Hybrid OR en yüksek Recall değerini elde etmiştir: %98,78.
 - Hybrid AND en düşük FPR değerini elde etmiştir: %7,21.
-- Hybrid OR en az saldırı kaçıran yaklaşım olmuştur: 551 FN.
+- Hybrid OR en az saldırı kaçıran yöntem olmuştur: 551 FN.
 
-Sonuçlar hibrit yöntemlerin farklı avantaj ve dezavantajlara
-sahip olduğunu göstermektedir.
+Sonuçlar hibrit sistemin her performans ölçütünde tek başına
+makine öğrenmesinden daha başarılı olmadığını göstermektedir.
 
-Saldırı kaçırma ve yanlış alarm oranları, sistemin
-kullanım amacına göre birlikte değerlendirilmelidir.
+Saldırı yakalama oranı ve yanlış alarm sayısı birlikte
+değerlendirilmelidir.
 
-Proje kapsamında veri analizi, veri ön işleme, denetimli
-öğrenme, model değerlendirme, kural geliştirme, hibrit
-karar mekanizmaları, API, kullanıcı arayüzü ve yazılım
-testleri üzerine çalışmalar gerçekleştirilmiştir.
+Projenin son sürümünde 30 yazılım testinin tamamı
+başarıyla gerçekleştirilmiştir.
 
 ---
 
-## 26. Yapay Zekâ Kullanım Açıklaması
+## 23. Yapay Zekâ Kullanımı
 
-ML modüllerinin ilk kod iskeleti ve açıklamalarının
-hazırlanmasında Claude (Anthropic) desteğinden yararlanılmıştır.
-
-Hatice'nin makine öğrenmesi kodlarının hazırlanması,
-açıklanması, düzenlenmesi, testlerin geliştirilmesi,
-görselleştirme, arayüz düzenleme ve dokümantasyon
-çalışmalarında ChatGPT desteğinden kapsamlı olarak
+Projenin geliştirilmesi, kodların düzenlenmesi, test süreçleri
+ve dokümantasyon çalışmalarında yapay zekâ araçlarından
 yararlanılmıştır.
 
-Kodlar proje ortamında çalıştırılmış, deney sonuçları
-alınmış ve yazılım testleri gerçekleştirilmiştir.
-
 ---
 
-## 27. Kaynaklar
+## 24. Kaynaklar
 
 - UNSW-NB15 veri seti
+- CyberGuard Yazılım Laboratuvarı I, Hafta 1-5 ders föyleri
 - [Scikit-learn](https://scikit-learn.org/)
 - [Pandas](https://pandas.pydata.org/)
 - [NumPy](https://numpy.org/)
 - [Matplotlib](https://matplotlib.org/)
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Streamlit](https://docs.streamlit.io/)
-- [Pytest](https://docs.pytest.org/) 
-- Ders kapsamında kullanılan eğitim materyalleri
+- [Pytest](https://docs.pytest.org/)
