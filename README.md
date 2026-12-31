@@ -23,9 +23,9 @@ Sistem, girilen ağ bağlantısı özellikleri ve etiketli veri setleri
 
 Projenin ilk sürümü Hatice ve Rana tarafından ortak geliştirilmiştir.
 
-| Rana'nın Çalışmaları | Hatice'nin Çalışmaları |
+| Ayşe Rana Çakmak'ın Çalışmaları | Hatice Yöney'in Çalışmaları |
 |---|---|
-| Veri setinin hazırlanması | Veri ön işleme |
+| Repository kurulumu ve ortak proje ayarları | Veri setinin hazırlanması | Veri ön işleme |
 | Train, validation ve test ayrımı | Veri sızıntısı kontrolü |
 | Keşifsel veri analizi (EDA) | Makine öğrenmesi modelleri |
 | Normal ve saldırı kayıtlarının incelenmesi | Performans metrikleri |
@@ -204,6 +204,18 @@ Ayrıntılı veri tabloları:
 ## 6. Kural Tabanlı Saldırı Tespiti
 
 `src/rules.py` dosyasında iki farklı kural değerlendirilmiştir.
+
+### Kural Seçim Gerekçesi
+
+Ön veri analizinde dbytes=0 olan 84.282 bağlantının
+yaklaşık %92'sinin saldırı kaydı olduğu görülmüştür.
+
+Normal bağlantılarda da yüksek TTL değerleri bulunabildiği
+için TTL koşulu tek başına kullanılmamıştır.
+
+R2 kuralının R1'e eklenmesiyle yapılan önceki validation
+deneyinde 66 ek saldırı yakalanırken 573 ek yanlış alarm
+oluşmuştur. Bu nedenle ana kural olarak R1 tercih edilmiştir.
 
 ### R1 Kuralı
 
@@ -641,6 +653,15 @@ Ayrıntılı tablolar açılır bölümlerde gösterilmektedir.
 | sttl | 254 | 31 |
 | Beklenen hibrit karar | ATTACK | NORMAL |
 
+### API Hata Kodları
+
+| HTTP Kodu | Açıklama |
+|---|---|
+| 400 | Geçersiz kayıt |
+| 404 | Metrik dosyası bulunamadı |
+| 422 | Eksik alan veya geçersiz giriş değeri |
+| 503 | Model dosyası bulunamadı |
+
 ---
 
 ## 15. Yazılım Testleri
@@ -925,6 +946,9 @@ projenin ihtiyaçlarına uygun olarak yararlanılmıştır.
 - Hibrit AND daha fazla saldırı kaçırabilmektedir.
 - Sistem gerçek zamanlı ağ trafiğini izlememektedir.
 - Farklı veri setlerinde aynı başarı oranları garanti edilemez.
+- Özellik seçimi bütün sütunların otomatik olarak karşılaştırılmasıyla yapılmamıştır.
+- Model ve R1 kuralı sttl özelliğine büyük ölçüde bağlıdır.
+- Veri setinin toplandığı ortamdaki TTL dağılımı farklı ağ ortamlarını temsil etmeyebilir.
 
 ---
 
