@@ -8,8 +8,18 @@ import pandas as pd
 
 from src.config import OUTPUT_DIR, FEATURES
 from src.data_loader import get_train_val_test
-from src.evaluation import compute_metrics, plot_confusion_matrix
-from src.explain import plot_depth_experiment, plot_feature_importance
+
+from src.evaluation import (
+    compute_metrics,
+    plot_confusion_matrix,
+    metrics_table
+)
+
+from src.explain import (
+    plot_depth_experiment,
+    plot_feature_importance
+)
+
 from src.models import load_model
 from src.rules import predict_batch
 from src.hybrid import combine_or, combine_and
@@ -20,17 +30,15 @@ GRAPH_DIR = OUTPUT_DIR / "visualizations"
 METRICS = ["accuracy", "precision", "recall", "f1", "fpr"]
 
 
-# Grafikleri dosyaya kaydetmek için
+# Grafikleri kaydediyoruz.
 def save_graph(name):
-
     plt.tight_layout()
     plt.savefig(GRAPH_DIR / f"{name}.png", dpi=150)
     plt.close()
 
 
-# Tabloları hem CSV hem PNG olarak kaydediyorum.
+# Tabloları CSV ve PNG olarak kaydediyoruz.
 def save_table(df, name):
-
     df.to_csv(
         GRAPH_DIR / f"{name}.csv",
         index=False,
@@ -54,7 +62,10 @@ def save_table(df, name):
     table.auto_set_font_size(False)
     table.set_fontsize(10)
     table.scale(1, 1.5)
-    table.auto_set_column_width(list(range(len(df.columns))))
+
+    table.auto_set_column_width(
+        list(range(len(df.columns)))
+    )
 
     fig.savefig(
         GRAPH_DIR / f"{name}.png",
@@ -65,34 +76,13 @@ def save_table(df, name):
     plt.close(fig)
 
 
-# Metrikleri tabloya dönüştürüyorum.
+# Ortak metrik fonksiyonunu kullanarak tablo oluşturuyoruz.
 def create_metrics_table(results):
-
-    rows = []
-
-    for name, m in results.items():
-
-        cm = m["confusion_matrix"]
-
-        rows.append({
-            "Model": name,
-            "accuracy": m["accuracy"],
-            "precision": m["precision"],
-            "recall": m["recall"],
-            "f1": m["f1"],
-            "fpr": m["fpr"],
-            "TN": cm["tn"],
-            "FP": cm["fp"],
-            "FN": cm["fn"],
-            "TP": cm["tp"]
-        })
-
-    return pd.DataFrame(rows)
+    return metrics_table(results)
 
 
-# Modellerin performans karşılaştırmaları
+# Model performans grafiklerini oluşturuyoruz.
 def performance_graphs(results, section):
-
     df = create_metrics_table(results)
 
     save_table(df, f"{section}_metrikleri")
@@ -114,7 +104,6 @@ def performance_graphs(results, section):
 
     # Her metrik için ayrı grafik
     for metric in METRICS:
-
         plt.figure(figsize=(10, 5))
 
         bars = plt.bar(
@@ -146,7 +135,6 @@ def performance_graphs(results, section):
 
     # Confusion Matrix grafikleri
     for name, m in results.items():
-
         filename = name.lower()
         filename = filename.replace(" ", "_")
         filename = filename.replace("(", "")
@@ -159,9 +147,8 @@ def performance_graphs(results, section):
         )
 
 
-# Overfitting sonuçları
+# Overfitting sonuçlarını görselleştiriyoruz.
 def overfitting_graphs(data):
-
     df = pd.DataFrame.from_dict(
         data["overfitting_check"],
         orient="index"
@@ -187,7 +174,6 @@ def overfitting_graphs(data):
 
     save_graph("overfitting_karsilastirma")
 
-    # Train F1 - Validation F1 farkı
     plt.figure(figsize=(8, 5))
 
     plt.bar(df["Model"], df["gap"] * 100)
@@ -200,17 +186,17 @@ def overfitting_graphs(data):
     save_graph("overfitting_farki")
 
 
-# Validation ve test sonuçlarını karşılaştırıyorum.
+# Validation ve test F1 sonuçlarını karşılaştırıyoruz.
 def validation_test_graph(data):
-
     rows = []
 
     for name in data["validation_metrics"]:
-
         rows.append({
             "Model": name,
-            "Validation F1": data["validation_metrics"][name]["f1"],
-            "Test F1": data["test_metrics"][name]["f1"]
+            "Validation F1":
+                data["validation_metrics"][name]["f1"],
+            "Test F1":
+                data["test_metrics"][name]["f1"]
         })
 
     df = pd.DataFrame(rows)
@@ -219,7 +205,11 @@ def validation_test_graph(data):
 
     values = df.set_index("Model") * 100
 
-    values.plot(kind="bar", figsize=(9, 5), rot=15)
+    values.plot(
+        kind="bar",
+        figsize=(9, 5),
+        rot=15
+    )
 
     plt.title("Validation ve Test F1")
     plt.ylabel("F1 (%)")
@@ -228,10 +218,11 @@ def validation_test_graph(data):
     save_graph("validation_test_f1")
 
 
-# Veri setindeki sınıf dağılımları
-def dataset_graphs(X_train, X_val, X_test,
-                   y_train, y_val, y_test):
-
+# Veri setindeki sınıf dağılımlarını inceliyoruz.
+def dataset_graphs(
+    X_train, X_val, X_test,
+    y_train, y_val, y_test
+):
     rows = []
 
     sets = [
@@ -241,7 +232,6 @@ def dataset_graphs(X_train, X_val, X_test,
     ]
 
     for name, y in sets:
-
         rows.append({
             "Veri kumesi": name,
             "NORMAL": int((y == 0).sum()),
@@ -265,6 +255,7 @@ def dataset_graphs(X_train, X_val, X_test,
 
     save_graph("veri_seti_dagilim_grafigi")
 
+    # Veri kümelerinin oranları
     plt.figure(figsize=(7, 5))
 
     plt.pie(
@@ -277,7 +268,7 @@ def dataset_graphs(X_train, X_val, X_test,
 
     save_graph("veri_seti_oranlari")
 
-    # Altı özelliğin eksik değer sayıları
+    # Altı özelliğin eksik değerleri
     missing = pd.DataFrame({
         "Feature": FEATURES,
         "Train": X_train[FEATURES].isna().sum().values,
@@ -287,15 +278,16 @@ def dataset_graphs(X_train, X_val, X_test,
 
     save_table(missing, "eksik_deger_tablosu")
 
-    # Eğitim verisindeki normal ve saldırı medyanları
+    # Normal ve saldırı kayıtlarının medyan değerleri
     medians = []
 
     for feature in FEATURES:
-
         medians.append({
             "Feature": feature,
-            "NORMAL medyan": X_train.loc[y_train == 0, feature].median(),
-            "ATTACK medyan": X_train.loc[y_train == 1, feature].median()
+            "NORMAL medyan":
+                X_train.loc[y_train == 0, feature].median(),
+            "ATTACK medyan":
+                X_train.loc[y_train == 1, feature].median()
         })
 
     save_table(
@@ -304,9 +296,8 @@ def dataset_graphs(X_train, X_val, X_test,
     )
 
 
-# Karar ağacı derinlik deneyi ve XAI
+# Derinlik deneyi ve XAI grafikleri
 def xai_graphs(data):
-
     depth = pd.DataFrame(
         data["decision_tree_depth_experiment"]
     )
@@ -332,19 +323,27 @@ def xai_graphs(data):
 
     save_graph("derinlik_farki")
 
-    importance = pd.DataFrame(data["feature_importance"])
+    # Özellik önem değerleri
+    importance = pd.DataFrame(
+        data["feature_importance"]
+    )
 
     importance["Yuzde"] = importance["importance"] * 100
 
-    save_table(importance.round(4), "feature_importance_tablosu")
+    save_table(
+        importance.round(4),
+        "feature_importance_tablosu"
+    )
 
     plot_feature_importance(
         data["feature_importance"],
         GRAPH_DIR / "feature_importance.png"
     )
 
-    # Tekil kayıt açıklamaları
-    for label, example in data["single_prediction_explanations"].items():
+    # Tekil kayıtların karar açıklamaları
+    for label, example in data[
+        "single_prediction_explanations"
+    ].items():
 
         path = example["decision_tree_path"]
 
@@ -359,7 +358,10 @@ def xai_graphs(data):
             example["logistic_regression_contributions"]
         )
 
-        save_table(contributions, f"logistic_katki_{label}")
+        save_table(
+            contributions,
+            f"logistic_katki_{label}"
+        )
 
         plt.figure(figsize=(9, 5))
 
@@ -378,9 +380,7 @@ def xai_graphs(data):
     errors = []
 
     for model, types in data["error_examples"].items():
-
         for error_type, examples in types.items():
-
             for example in examples:
 
                 row = {
@@ -391,34 +391,57 @@ def xai_graphs(data):
                 }
 
                 row.update(example["features"])
+
                 errors.append(row)
 
-    save_table(pd.DataFrame(errors), "fp_fn_ornekleri")
+    save_table(
+        pd.DataFrame(errors),
+        "fp_fn_ornekleri"
+    )
 
 
-# Kural ve hibrit yöntemleri validation üzerinde karşılaştırıyorum.
+# Kural ve hibrit yöntemleri validation verisinde karşılaştırıyoruz.
 def hybrid_graphs(X_val, y_val):
-
     model = load_model()["model"]
 
     rule_predictions = predict_batch(X_val)
 
     ml_predictions = model.predict(X_val[FEATURES])
 
-    hybrid_or = combine_or(rule_predictions, ml_predictions)
+    hybrid_or = combine_or(
+        rule_predictions,
+        ml_predictions
+    )
 
-    hybrid_and = combine_and(rule_predictions, ml_predictions)
+    hybrid_and = combine_and(
+        rule_predictions,
+        ml_predictions
+    )
 
     results = {
-        "Rule-Based": compute_metrics(y_val, rule_predictions),
-        "ML": compute_metrics(y_val, ml_predictions),
-        "Hybrid OR": compute_metrics(y_val, hybrid_or),
-        "Hybrid AND": compute_metrics(y_val, hybrid_and)
+        "Rule-Based": compute_metrics(
+            y_val, rule_predictions
+        ),
+
+        "ML": compute_metrics(
+            y_val, ml_predictions
+        ),
+
+        "Hybrid OR": compute_metrics(
+            y_val, hybrid_or
+        ),
+
+        "Hybrid AND": compute_metrics(
+            y_val, hybrid_and
+        )
     }
 
-    performance_graphs(results, "hibrit_validation")
+    performance_graphs(
+        results,
+        "hibrit_validation"
+    )
 
-    # Daha önce denenip çıkarılan R2 kuralı
+    # Daha önce denenip kullanılmayan R2 kuralı
     r2 = (
         (X_val["dur"] < 0.01) &
         (X_val["spkts"] <= 2) &
@@ -430,7 +453,10 @@ def hybrid_graphs(X_val, y_val):
         "R2": compute_metrics(y_val, r2)
     }
 
-    performance_graphs(rule_results, "kural_deneyi")
+    performance_graphs(
+        rule_results,
+        "kural_deneyi"
+    )
 
     # OR ve AND mantık tablosu
     truth_table = pd.DataFrame({
@@ -440,12 +466,14 @@ def hybrid_graphs(X_val, y_val):
         "Hybrid AND": [0, 0, 0, 1]
     })
 
-    save_table(truth_table, "hibrit_mantik_tablosu")
+    save_table(
+        truth_table,
+        "hibrit_mantik_tablosu"
+    )
 
 
-# Metrik formüllerini gerçek test değerleriyle gösteriyorum.
+# Metrik formüllerini gerçek test sonuçlarıyla gösteriyoruz.
 def formula_table(data):
-
     best = data["best_model"]
 
     m = data["test_metrics"][best]
@@ -492,12 +520,17 @@ def formula_table(data):
         }
     ]
 
-    save_table(pd.DataFrame(rows), "metrik_formulleri")
+    save_table(
+        pd.DataFrame(rows),
+        "metrik_formulleri"
+    )
 
 
 def main():
-
-    GRAPH_DIR.mkdir(parents=True, exist_ok=True)
+    GRAPH_DIR.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     with open(
         OUTPUT_DIR / "metrics.json",
@@ -513,11 +546,13 @@ def main():
     print("Model performans grafikleri olusturuluyor...")
 
     performance_graphs(
-        data["validation_metrics"], "validation"
+        data["validation_metrics"],
+        "validation"
     )
 
     performance_graphs(
-        data["test_metrics"], "test"
+        data["test_metrics"],
+        "test"
     )
 
     print("Overfitting grafikleri olusturuluyor...")
