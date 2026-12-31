@@ -1,7 +1,10 @@
 import json
 
+import pandas as pd
+
 from sklearn.metrics import (
     accuracy_score,
+    classification_report,
     confusion_matrix,
     precision_score,
     recall_score,
@@ -19,7 +22,6 @@ LABEL_NAMES = {
 
 # Etiketleri 0 ve 1 olarak düzenliyoruz.
 def to_numeric_labels(values):
-
     mapping = {
         NORMAL: 0,
         ATTACK: 1
@@ -28,7 +30,6 @@ def to_numeric_labels(values):
     labels = []
 
     for value in values:
-
         if isinstance(value, str):
 
             if value not in mapping:
@@ -37,7 +38,6 @@ def to_numeric_labels(values):
             labels.append(mapping[value])
 
         else:
-
             if value not in (0, 1):
                 raise ValueError("Etiket sadece 0 veya 1 olabilir.")
 
@@ -48,9 +48,11 @@ def to_numeric_labels(values):
 
 # Modellerin başarı değerlerini hesaplıyoruz.
 def compute_metrics(y_true, y_pred):
-
     y_true = to_numeric_labels(y_true)
     y_pred = to_numeric_labels(y_pred)
+
+    if not y_true or len(y_true) != len(y_pred):
+        raise ValueError("Etiket listeleri dolu ve aynı uzunlukta olmalı.")
 
     cm = confusion_matrix(
         y_true, y_pred,
@@ -81,11 +83,8 @@ def compute_metrics(y_true, y_pred):
 
     # Yanlış alarm oranını hesaplıyoruz.
     if fp + tn > 0:
-
         fpr = fp / (fp + tn)
-
     else:
-
         fpr = 0.0
 
     results = {
@@ -106,9 +105,43 @@ def compute_metrics(y_true, y_pred):
     return results
 
 
+# Normal ve saldırı sınıfları için ayrı performans raporu.
+def compute_classification_report(y_true, y_pred):
+    return classification_report(
+        to_numeric_labels(y_true),
+        to_numeric_labels(y_pred),
+        labels=[0, 1],
+        target_names=[NORMAL, ATTACK],
+        zero_division=0,
+        output_dict=True
+    )
+
+
+# Performans sonuçlarını DataFrame olarak hazırlıyoruz.
+def metrics_table(results):
+    rows = []
+
+    for name, metrics in results.items():
+        cm = metrics["confusion_matrix"]
+
+        rows.append({
+            "Model": name,
+            "accuracy": metrics["accuracy"],
+            "precision": metrics["precision"],
+            "recall": metrics["recall"],
+            "f1": metrics["f1"],
+            "fpr": metrics["fpr"],
+            "TN": cm["tn"],
+            "FP": cm["fp"],
+            "FN": cm["fn"],
+            "TP": cm["tp"]
+        })
+
+    return pd.DataFrame(rows)
+
+
 # Sonuçları karşılaştırma tablosu şeklinde yazdırıyoruz.
 def print_comparison_table(results):
-
     header = (
         f"{'Yaklaşım':<22}{'Acc':>8}{'Prec':>8}"
         f"{'Recall':>8}{'F1':>8}{'FPR':>8}"
@@ -119,7 +152,6 @@ def print_comparison_table(results):
     print("-" * len(header))
 
     for name, metrics in results.items():
-
         cm = metrics["confusion_matrix"]
 
         print(
@@ -136,11 +168,9 @@ def print_comparison_table(results):
 
 # Sonuçları JSON dosyasına kaydediyoruz.
 def save_json(data, path):
-
     path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(path, "w", encoding="utf-8") as file:
-
         json.dump(
             data,
             file,
@@ -151,7 +181,6 @@ def save_json(data, path):
 
 # Confusion Matrix grafiğini oluşturuyoruz.
 def plot_confusion_matrix(metrics, title, path):
-
     import matplotlib
 
     matplotlib.use("Agg")
@@ -183,11 +212,9 @@ def plot_confusion_matrix(metrics, title, path):
     ax.set_ylabel("Gerçek")
     ax.set_title(title)
 
-    # Kutulara hem hata türünü hem kayıt sayısını yazıyoruz.
+    # Kutulara hata türünü ve kayıt sayısını yazıyoruz.
     for i in range(2):
-
         for j in range(2):
-
             value = matrix[i][j]
             name = matrix_names[i][j]
 
