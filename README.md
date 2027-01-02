@@ -25,8 +25,9 @@ Projenin ilk sürümü Hatice ve Rana tarafından ortak geliştirilmiştir.
 
 | Ayşe Rana Çakmak'ın Çalışmaları | Hatice Yöney'in Çalışmaları |
 |---|---|
-| Repository kurulumu ve ortak proje ayarları | Veri setinin hazırlanması | Veri ön işleme |
-| Train, validation ve test ayrımı | Veri sızıntısı kontrolü |
+| Repository kurulumu ve ortak proje ayarları | Veri setinin hazırlanması |
+| Train, validation ve test ayrımı | Veri ön işleme |
+| | Veri sızıntısı kontrolü |
 | Keşifsel veri analizi (EDA) | Makine öğrenmesi modelleri |
 | Normal ve saldırı kayıtlarının incelenmesi | Performans metrikleri |
 | R1 ve R2 kurallarının oluşturulması | Model seçimi |
@@ -125,14 +126,20 @@ korumak için `stratify` kullanılmıştır.
 
 ### Kullanılan Özellikler
 
-| Özellik | Açıklama |
-|---|---|
-| dur | Bağlantı süresi (saniye) |
-| sbytes | Kaynaktan gönderilen bayt miktarı |
-| dbytes | Hedeften dönen bayt miktarı |
-| spkts | Kaynaktan gönderilen paket sayısı |
-| dpkts | Hedeften dönen paket sayısı |
-| sttl | Kaynak paketinin TTL değeri |
+| Özellik | Ne anlatıyor | Saldırı tespitine katkısı |
+|---|---|---|
+| dur | Bağlantı süresi (saniye) | Saldırıların çoğu çok kısa sürüyor. Medyan saldırıda 0,000009 sn, normalde 0,0386 sn. |
+| sbytes | Kaynaktan giden bayt | Saldırılarda genelde az veri gidiyor. Medyan saldırıda 200, normalde 1470. |
+| dbytes | Hedeften dönen bayt | 0 ise karşı taraf hiç cevap vermemiş demek. Tarama gibi saldırılarda bu çok oluyor. |
+| spkts | Kaynaktan giden paket | Saldırılarda az paket gidiyor. Medyan saldırıda 2, normalde 12. |
+| dpkts | Hedeften dönen paket | Saldırılarda çoğu zaman hiç paket dönmüyor. Medyan saldırıda 0, normalde 10. |
+| sttl | Kaynak paketin TTL değeri | Saldırılar neredeyse hep 254 ya da 62, normaller çoğunlukla 31. Random Forest'ta da en önemli özellik bu çıktı. |
+
+Özellikleri seçerken önce yapay zekâya hangi sütunların işe yarayabileceğini sorduk.
+Sonra EDA'da normal ve saldırı kayıtlarının medyanlarına bakıp gerçekten fark var mı
+diye kontrol ettik. Başka sütunlardan hesaplanmayan, ağ trafiğinden direkt gelen
+sütunları seçmeye dikkat ettik. Bütün sütunları otomatik karşılaştırarak seçmedik,
+bunu sınırlılıklarda da yazdık.
 
 Hedef değişken `label` sütunudur.
 
@@ -205,17 +212,23 @@ Ayrıntılı veri tabloları:
 
 `src/rules.py` dosyasında iki farklı kural değerlendirilmiştir.
 
-### Kural Seçim Gerekçesi
+### Kural Seçim Gerekçesi ve Eşikler
 
-Ön veri analizinde dbytes=0 olan 84.282 bağlantının
-yaklaşık %92'sinin saldırı kaydı olduğu görülmüştür.
+Eşikleri eğitim verisindeki EDA sonuçlarına bakarak seçtik. Test setine bakmadık.
 
-Normal bağlantılarda da yüksek TTL değerleri bulunabildiği
-için TTL koşulu tek başına kullanılmamıştır.
+**dbytes = 0:** dbytes değeri 0 olan 84.282 bağlantının yaklaşık %92'si saldırı.
+Yani cevap dönmeyen bağlantılar büyük ihtimalle saldırı oluyor.
 
-R2 kuralının R1'e eklenmesiyle yapılan önceki validation
-deneyinde 66 ek saldırı yakalanırken 573 ek yanlış alarm
-oluşmuştur. Bu nedenle ana kural olarak R1 tercih edilmiştir.
+**sttl 254 ya da 62:** Saldırı kayıtlarının %86,7'sinde sttl 254, %13,0'ünde 62.
+İkisi toplam saldırıların neredeyse hepsini kapsıyor. Normal kayıtlarda ise en çok
+31 var (%70,5). Ama normallerin %20,1'inde de sttl 254 olduğu için sttl'yi tek başına
+kural yapmadık, dbytes = 0 ile birlikte kullandık. Böylece yanlış alarm azaldı.
+
+**R2'deki dur < 0.01 ve spkts <= 2:** Saldırıların medyan süresi 0,000009 sn,
+normallerin 0,0386 sn. 0,01'i bu ikisinin arasında kaba bir sınır olarak koyduk,
+en iyi değeri aramadık. spkts <= 2 de saldırıların medyan paket sayısından geliyor.
+R2'yi R1'e eklediğimizde validation'da 66 saldırı daha yakaladı ama 573 yanlış alarm
+daha çıktı. Bu yüzden R2'yi kullanmadık, sadece R1 kaldı.
 
 ### R1 Kuralı
 
@@ -697,6 +710,41 @@ Son test sonucu:
 | Kural ve hibrit sistem | R1, OR ve AND kararları |
 | API | Geçerli ve geçersiz istekler |
 
+### Testlerde Beklenen ve Gerçekleşen Sonuçlar
+
+| Test | Ne denedik | Beklenen | Gerçekleşen |
+|---|---|---|---|
+| test_leakage_columns_are_not_features | id, attack_cat, label özelliklerde var mı | Yok | Yok, geçti |
+| test_preprocessing_output_is_numeric_and_has_no_nan | Ön işleme sonrası veri | Sayısal, boş değer yok | Aynı, geçti |
+| test_three_models_train_and_predict | LR, DT, RF aynı veriyle eğitim ve tahmin | Üçü de her kayıt için tahmin üretir | Aynı, geçti |
+| test_compute_metrics_known_values | Sonucunu bildiğimiz küçük örnek | Confusion matrix elle hesapladığımızla aynı | Aynı, geçti |
+| test_find_false_positive_and_false_negative | İki etiketi bilerek değiştirdik | 1 FP ve 1 FN bulunur | Bulundu, geçti |
+| test_saved_model_reloads_and_predicts | Modeli kaydedip tekrar yükledik | Aynı tahminler, saldırı kaydı ATTACK | Aynı, geçti |
+| test_invalid_record_raises_value_error | Eksik alan, "abc", negatif değer | ValueError | ValueError, geçti |
+| test_duplicate_features | Aynı özellik iki kez | ValueError | ValueError, geçti |
+| test_invalid_sttl | sttl = 256 | ValueError | ValueError, geçti |
+| test_invalid_class_label | 0 ve 1 dışında etiket | ValueError | ValueError, geçti |
+| test_error_record_length | Veri ve etiket sayısı farklı | ValueError | ValueError, geçti |
+| test_negative_example_count | Negatif sayıda hata örneği istendi | ValueError | ValueError, geçti |
+| test_equal_probability_predict_consistency | Olasılıklar eşit | Tekil ve toplu tahmin aynı karar | Aynı, geçti |
+| test_classification_report | Küçük örnekte sınıf bazlı rapor | NORMAL support = 2 | 2, geçti |
+| test_empty_metrics | Boş veri | ValueError | ValueError, geçti |
+| test_protocol_summary | Protokol bazlı saldırı oranı | %50 ve %50 | Aynı, geçti |
+| test_empty_filter | Hiç kayıt kalmayan filtre | Boş tablo, toplam 0 | Aynı, geçti |
+| test_category_denominator | Saldırı kategorisi oranları | Oranların toplamı %100 | %100, geçti |
+| test_missing_label | label sütunu yok | ValueError | ValueError, geçti |
+| test_invalid_uploaded_label | Yüklenen CSV'de label = 3 | ValueError | ValueError, geçti |
+| test_csv_download | İndirilen rapor | Tarih ve veri seti sütunu var | Var, geçti |
+| test_r1_tetiklenir | dbytes=0, sttl=254 | ATTACK, R1 | ATTACK, R1, geçti |
+| test_normal_kayit_kurala_takilmaz | Normal medyan değerleri | NORMAL | NORMAL, geçti |
+| test_or_ve_and | Kural ve ML farklı karar verince | OR saldırı der, AND demez | Aynı, geçti |
+| test_hibrit_sadece_ml_saldiri | Kural NORMAL, ML ATTACK | Hibrit ATTACK | ATTACK, geçti |
+| test_api_gecersiz_deger | sttl = 999 | 422 | 422, geçti |
+| test_api_eksik_alan | sttl gönderilmedi | 422 | 422, geçti |
+| test_veri_okunur_ve_etiket_ayrilir | 2 satırlık mini CSV | label ayrılır, X'te label yok | Aynı, geçti |
+| test_api_yanlis_veri_tipi | sbytes = "abc" | 422 | 422, geçti |
+| test_api_tahmin | Geçerli saldırı kaydı | 200, kural ATTACK, hibrit ATTACK | Aynı, geçti |
+
 30 yazılım testinin tamamı başarılı olmuştur.
 Bir uyarı alınmış ancak başarısız test bulunmamıştır.
 
@@ -980,9 +1028,19 @@ başarıyla gerçekleştirilmiştir.
 
 ## 23. Yapay Zekâ Kullanımı
 
-Projenin geliştirilmesi, kodların düzenlenmesi, test süreçleri
-ve dokümantasyon çalışmalarında yapay zekâ araçlarından
-yararlanılmıştır.
+Projede yapay zekâdan yardım aldık. Nerede kullandığımızı ve nasıl kontrol ettiğimizi aşağıya yazdık.
+
+| Nerede kullandık | Nasıl kontrol ettik |
+|---|---|
+| Kodları satır satır anlamak ve bilmediğimiz kısımları sormak | Kodları kendimiz yazıp çalıştırdık, çıktılara baktık |
+| Hangi özellikleri seçebileceğimizi sormak | EDA'da normal ve saldırı medyanlarını karşılaştırdık |
+| Kod yazarken takıldığımız yerler | Testleri çalıştırdık, hepsinin geçtiğini gördük |
+| Test senaryosu fikirleri | PDF'teki minimum test listesiyle tek tek karşılaştırdık |
+| README'deki tabloları GitHub'da düzgün göstermek | GitHub'da açıp kontrol ettik |
+
+Yapay zekânın önerdiği her şeyi direkt kullanmadık. Mesela R2 kuralını denedik ama
+validation'da yanlış alarmı artırdığı için çıkardık. Rapordaki sayıları da
+metrics.json ve çıktı dosyalarıyla karşılaştırdık.
 
 ---
 
@@ -990,10 +1048,10 @@ yararlanılmıştır.
 
 - UNSW-NB15 veri seti
 - CyberGuard Yazılım Laboratuvarı I, Hafta 1-5 ders föyleri
-- [Scikit-learn](https://scikit-learn.org/)
-- [Pandas](https://pandas.pydata.org/)
-- [NumPy](https://numpy.org/)
-- [Matplotlib](https://matplotlib.org/)
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [Streamlit](https://docs.streamlit.io/)
-- [Pytest](https://docs.pytest.org/)
+- [Scikit-learn]
+- [Pandas]
+- [NumPy]
+- [Matplotlib]
+- [FastAPI]
+- [Streamlit]
+- [Pytest]
