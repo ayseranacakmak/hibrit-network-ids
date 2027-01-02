@@ -25,8 +25,9 @@ Projenin ilk sürümü Hatice ve Rana tarafından ortak geliştirilmiştir.
 
 | Ayşe Rana Çakmak'ın Çalışmaları | Hatice Yöney'in Çalışmaları |
 |---|---|
-| Repository kurulumu ve ortak proje ayarları | Veri setinin hazırlanması | Veri ön işleme |
-| Train, validation ve test ayrımı | Veri sızıntısı kontrolü |
+| Repository kurulumu ve ortak proje ayarları | Veri setinin hazırlanması |
+| Train, validation ve test ayrımı | Veri ön işleme |
+| | Veri sızıntısı kontrolü |
 | Keşifsel veri analizi (EDA) | Makine öğrenmesi modelleri |
 | Normal ve saldırı kayıtlarının incelenmesi | Performans metrikleri |
 | R1 ve R2 kurallarının oluşturulması | Model seçimi |
@@ -125,14 +126,20 @@ korumak için `stratify` kullanılmıştır.
 
 ### Kullanılan Özellikler
 
-| Özellik | Açıklama |
-|---|---|
-| dur | Bağlantı süresi (saniye) |
-| sbytes | Kaynaktan gönderilen bayt miktarı |
-| dbytes | Hedeften dönen bayt miktarı |
-| spkts | Kaynaktan gönderilen paket sayısı |
-| dpkts | Hedeften dönen paket sayısı |
-| sttl | Kaynak paketinin TTL değeri |
+| Özellik | Ne anlatıyor | Saldırı tespitine katkısı |
+|---|---|---|
+| dur | Bağlantı süresi (saniye) | Saldırıların çoğu çok kısa sürüyor. Medyan saldırıda 0,000009 sn, normalde 0,0386 sn. |
+| sbytes | Kaynaktan giden bayt | Saldırılarda genelde az veri gidiyor. Medyan saldırıda 200, normalde 1470. |
+| dbytes | Hedeften dönen bayt | 0 ise karşı taraf hiç cevap vermemiş demek. Tarama gibi saldırılarda bu çok oluyor. |
+| spkts | Kaynaktan giden paket | Saldırılarda az paket gidiyor. Medyan saldırıda 2, normalde 12. |
+| dpkts | Hedeften dönen paket | Saldırılarda çoğu zaman hiç paket dönmüyor. Medyan saldırıda 0, normalde 10. |
+| sttl | Kaynak paketin TTL değeri | Saldırılar neredeyse hep 254 ya da 62, normaller çoğunlukla 31. Random Forest'ta da en önemli özellik bu çıktı. |
+
+Özellikleri seçerken önce yapay zekâya hangi sütunların işe yarayabileceğini sorduk.
+Sonra EDA'da normal ve saldırı kayıtlarının medyanlarına bakıp gerçekten fark var mı
+diye kontrol ettik. Başka sütunlardan hesaplanmayan, ağ trafiğinden direkt gelen
+sütunları seçmeye dikkat ettik. Bütün sütunları otomatik karşılaştırarak seçmedik,
+bunu sınırlılıklarda da yazdık.
 
 Hedef değişken `label` sütunudur.
 
@@ -205,7 +212,7 @@ Ayrıntılı veri tabloları:
 
 `src/rules.py` dosyasında iki farklı kural değerlendirilmiştir.
 
-### Kural Seçim Gerekçesi
+### Kural Seçim Gerekçesi ve Eşikler
 
 Eşikleri eğitim verisindeki EDA sonuçlarına bakarak seçtik. Test setine bakmadık.
 
@@ -703,8 +710,8 @@ Son test sonucu:
 | Kural ve hibrit sistem | R1, OR ve AND kararları |
 | API | Geçerli ve geçersiz istekler |
 
-30 yazılım testinin tamamı başarılı olmuştur.
-Bir uyarı alınmış ancak başarısız test bulunmamıştır.
+### Testlerde Beklenen ve Gerçekleşen Sonuçlar
+
 | Test | Ne denedik | Beklenen | Gerçekleşen |
 |---|---|---|---|
 | test_leakage_columns_are_not_features | id, attack_cat, label özelliklerde var mı | Yok | Yok, geçti |
@@ -738,6 +745,8 @@ Bir uyarı alınmış ancak başarısız test bulunmamıştır.
 | test_api_yanlis_veri_tipi | sbytes = "abc" | 422 | 422, geçti |
 | test_api_tahmin | Geçerli saldırı kaydı | 200, kural ATTACK, hibrit ATTACK | Aynı, geçti |
 
+30 yazılım testinin tamamı başarılı olmuştur.
+Bir uyarı alınmış ancak başarısız test bulunmamıştır.
 
 Bu sonuç modelin %100 doğruluğa sahip olduğunu değil,
 test edilen yazılım senaryolarının başarılı olduğunu gösterir.
@@ -1028,21 +1037,21 @@ Projede yapay zekâdan yardım aldık. Nerede kullandığımızı ve nasıl kont
 | Kod yazarken takıldığımız yerler | Testleri çalıştırdık, hepsinin geçtiğini gördük |
 | Test senaryosu fikirleri | PDF'teki minimum test listesiyle tek tek karşılaştırdık |
 | README'deki tabloları GitHub'da düzgün göstermek | GitHub'da açıp kontrol ettik |
-| (Hatice buraya kendi kullandığı yerleri ekleyecek) | (nasıl kontrol ettiğini) |
 
 Yapay zekânın önerdiği her şeyi direkt kullanmadık. Mesela R2 kuralını denedik ama
 validation'da yanlış alarmı artırdığı için çıkardık. Rapordaki sayıları da
 metrics.json ve çıktı dosyalarıyla karşılaştırdık.
+
 ---
 
 ## 24. Kaynaklar
 
 - UNSW-NB15 veri seti
 - CyberGuard Yazılım Laboratuvarı I, Hafta 1-5 ders föyleri
-- [Scikit-learn](https://scikit-learn.org/)
-- [Pandas](https://pandas.pydata.org/)
-- [NumPy](https://numpy.org/)
-- [Matplotlib](https://matplotlib.org/)
-- [FastAPI](https://fastapi.tiangolo.com/)
-- [Streamlit](https://docs.streamlit.io/)
-- [Pytest](https://docs.pytest.org/)
+- [Scikit-learn]
+- [Pandas]
+- [NumPy]
+- [Matplotlib]
+- [FastAPI]
+- [Streamlit]
+- [Pytest]
